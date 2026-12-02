@@ -1,6 +1,6 @@
 # YouTube video library
 
-**Status:** Approved
+**Status:** PR open
 **Size:** L  **Branch:** `feat/youtube-video-library`  **Updated:** 2026-12-03
 
 Approval: after answering the clarifying questions the user wrote "after done
@@ -163,7 +163,8 @@ Topic ids are mirrored in `api/controllers/videoController.js` and
 - Player script blocked: the plain iframe still plays; nothing is saved. A
   playlist then starts at its first video and shows no "starts where you
   stopped" line.
-- Save fails: ignored quietly; the next save tries again.
+- Save fails: ignored quietly. Watching on saves the new place; the same place
+  is only retried for 30 seconds, so an old tab cannot resend it later.
 - Two devices at once: the last save wins. A paused tab does not send the same
   place again, so leaving it open cannot overwrite newer progress.
 - Play pressed before the player script is ready: a playlist jumps to the saved
@@ -233,7 +234,7 @@ Commands:
 
 - `api/`: `node --test utils/youtube.test.js services/youtubeService.test.js controllers/videoController.test.js routes/videoRoutes.test.js` → 24/24 pass.
   `node --test auth-role.test.js controllers/learningResultController.test.js` → 34/34 pass.
-- `allinone/`: `npm test` → 135/135 pass. `npm run build` passes.
+- `allinone/`: `npm test` → 136/136 pass. `npm run build` passes.
   `npm run lint` reports one error in `vite.config.js` (`process` is not
   defined), a file this branch does not change.
 - Schema: `migration.sql` applied to the old schema leaves an empty diff against
@@ -254,7 +255,7 @@ Commands:
 | AC-10 | Pass | Live API: 401 without a token, 403 with a bad token and for a student's add/edit/delete, 404 for unknown ids. `videoRoutes.test.js`. |
 | AC-11 | Pass | Seen in the browser: spinner while slow, empty library (admin hint), list load error with Retry, watch page error with Retry, "Video not found". Empty library was forced by faking the list response. |
 | AC-12 | Pass | 320, 375 and 390 px: page scroll width equals screen width; player 288×200, 343×200, 358×201. Light, sepia and dark screenshots readable. Emulated in the browser pane, not a real phone. |
-| AC-13 | Pass | Saved at 27 s on leaving; reopening showed "Starts where you stopped: 0:27." and played from there. Progress survived a new sign-in. Paused at 105 s, then "another device" saved 480 s: hiding and leaving the paused tab left 480. Playing again, and seeking while paused, were saved. |
+| AC-13 | Pass | Saved at 27 s on leaving; reopening showed "Starts where you stopped: 0:27." and played from there. Progress survived a new sign-in. Paused at 105 s, then "another device" saved 480 s: hiding and leaving the paused tab left 480. Playing again, and seeking while paused, were saved. Every save is sent with `keepalive`, so it survives the tab closing. |
 | AC-14 | Pass | Playlist saved at video 4, 0:40, cued that video and kept saving it. A playlist that shrank to 1 video started over, saved item 0 and showed no resume line. Play pressed before the (delayed) player script loaded: it jumped to video 4 and only video 4 was saved. |
 | AC-15 | Pass | Cards showed "Resume at 0:27" with a bar, "Resume at video 4, 0:46", and "Watched". |
 | AC-16 | Pass | Live API: one student's progress was invisible to another, who had 0 progress rows. `videoController.test.js`. |
@@ -269,6 +270,7 @@ Render's servers, and real phones.
 | Round | Verdict | Blockers / majors | Resolution |
 | --- | --- | --- | --- |
 | 1 | FIX | Major: a paused tab re-saved its old place over newer progress. Major: a double tap or held Enter passed through the delete confirm. Plus 5 minor. | All 7 fixed with tests or browser checks (see AC-9, 13, 14, 18). Minor: player error now clears; playlist resume when play comes early or the script is blocked; dialog returns focus; NUL bytes give 400/404; stale resume line gone. |
+| 2 | SHIP | None. 2 minor: a pause save could be lost if the tab closed at once; a failed save could be resent much later. | Both fixed after the verdict (`keepalive` on every save; 30 s retry limit), checked by a new unit test and in the browser. These two small changes were not re-reviewed. |
 
 ## Follow-ups
 
