@@ -41,6 +41,7 @@ model User {
   files     File[]
   practiceResults PracticeResult[]
   feedback  Feedback[]
+  videoProgress VideoProgress[]
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
   lastLoginAt DateTime?
@@ -92,6 +93,42 @@ model Feedback {
   updatedAt      DateTime @updatedAt
 
   @@index([status, createdAt])
+}
+
+// Video library: YouTube links admins add for study. YouTube hosts and streams
+// the video; only its id and a little display metadata are stored here.
+model Video {
+  id           String          @id @default(cuid())
+  kind         String // video | playlist
+  youtubeId    String
+  title        String
+  authorName   String?
+  thumbnailUrl String?
+  topic        String          @default("other") // ai-103 | ai-102 | english | other
+  progress     VideoProgress[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([kind, youtubeId])
+  @@index([createdAt])
+}
+
+// One row per user per video: where they stopped and whether they finished it.
+model VideoProgress {
+  id              String   @id @default(cuid())
+  userId          String
+  videoId         String
+  positionSeconds Int      @default(0)
+  durationSeconds Int?
+  playlistIndex   Int      @default(0)
+  watched         Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
 }
 
 model DriveConfig {
