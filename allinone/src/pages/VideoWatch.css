@@ -1,0 +1,82 @@
+/* Video watch page (/learning/videos/:videoId).
+   Colours come from the theme variables in styles/tokens.css. */
+
+.video-watch-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-8) var(--space-16);
+}
+
+.video-watch-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.video-watch-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-16) 0;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.video-watch-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.video-watch-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.video-watch-author,
+.video-watch-note {
+  color: var(--ink-muted);
+}
+
+.video-watch-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.video-watch-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font-weight: 500;
+}
+
+@media (max-width: 767px) {
+  .video-watch-content {
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+
+  .video-watch-header .as-headline {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}

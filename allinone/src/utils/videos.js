@@ -1,0 +1,145 @@
+// Video library helpers shared by the list, the watch page and the player.
+// Keep the topic ids in sync with api/controllers/videoController.js.
+
+export const VIDEO_TOPICS = [
+  { id: 'ai-103', label: 'AI-103' },
+  { id: 'ai-102', label: 'AI-102' },
+  { id: 'english', label: 'English' },
+  { id: 'other', label: 'Other' },
+];
+
+export const MAX_VIDEO_TITLE_LENGTH = 200;
+export const PROGRESS_SAVE_INTERVAL_MS = 15000;
+
+const WATCHED_RATIO = 0.9;
+// Past this point a video is over: reopening it starts from the beginning.
+const REPLAY_RATIO = 0.95;
+const MIN_RESUME_SECONDS = 5;
+
+// YouTube's privacy-enhanced embed domain.
+const EMBED_BASE = 'https://www.youtube-nocookie.com/embed';
+
+const TOPIC_LABELS = Object.fromEntries(VIDEO_TOPICS.map((topic) => [topic.id, topic.label]));
+
+export function topicLabel(id) {
+  return TOPIC_LABELS[id] || 'Other';
+}
+
+export function filterVideos(videos, { topic = 'all', query = '' } = {}) {
+  const needle = query.trim().toLowerCase();
+  return videos.filter((video) => {
+    if (topic !== 'all' && video.topic !== topic) return false;
+    if (!needle) return true;
+    return `${video.title} ${video.authorName || ''}`.toLowerCase().includes(needle);
+  });
+}
+
+export function embedUrl({ kind, youtubeId }, { origin, startSeconds = 0 } = {}) {
+  // rel=0 keeps the end-screen suggestions to the same channel.
+  const params = new URLSearchParams({ rel: '0', playsinline: '1' });
+  let path = 'videoseries';
+
+  if (kind === 'playlist') {
+    params.set('list', youtubeId);
+  } else {
+    path = encodeURIComponent(youtubeId);
+    if (startSeconds > 0) params.set('start', String(Math.floor(startSeconds)));
+  }
+
+  // Lets the IFrame API talk to the player.
+  if (origin) {
+    params.set('enablejsapi', '1');
+    params.set('origin', origin);
+  }
+
+  return `${EMBED_BASE}/${path}?${params}`;
+}
+
+export function watchUrl({ kind, youtubeId }) {
+  const id = encodeURIComponent(youtubeId);
+  return kind === 'playlist'
+    ? `https://www.youtube.com/playlist?list=${id}`
+    : `https://www.youtube.com/watch?v=${id}`;
+}
+
+export function formatTime(totalSeconds) {
+  const total = Math.max(0, Math.floor(totalSeconds || 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, '0');
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
+}
+
+/** Where to start a video again, or null to start from the beginning. */
+export function resumePoint({ kind, progress }) {
+  if (!progress) return null;
+
+  const { positionSeconds = 0, durationSeconds } = progress;
+  const finished = durationSeconds > 0 && positionSeconds >= durationSeconds * REPLAY_RATIO;
+  const worthResuming = !finished && positionSeconds >= MIN_RESUME_SECONDS;
+  const playlistIndex = kind === 'playlist' ? progress.playlistIndex || 0 : 0;
+
+  if (!worthResuming && playlistIndex === 0) return null;
+  return { positionSeconds: worthResuming ? positionSeconds : 0, playlistIndex };
+}
+
+export function resumeLabel(point) {
+  const time = formatTime(point.positionSeconds);
+  return point.playlistIndex > 0 ? `video ${point.playlistIndex + 1}, ${time}` : time;
+}
+
+/** The status shown on a library card, or null when there is nothing to say. */
+export function progressBadge(video) {
+  if (video.progress?.watched) return { state: 'watched', label: 'Watched', percent: null };
+
+  const point = resumePoint(video);
+  if (!point) return null;
+
+  const { durationSeconds } = video.progress;
+  const percent = video.kind === 'video' && durationSeconds > 0
+    ? Math.min(100, Math.round((point.positionSeconds / durationSeconds) * 100))
+    : null;
+
+  return { state: 'started', label: `Resume at ${resumeLabel(point)}`, percent };
+}
+
+/**
+ * Turns what the player reports into the body of PUT /videos/:id/progress.
+ * Returns null when there is nothing to save.
+ */
+export function progressSnapshot({
+  kind, position, duration, playlistIndex = 0, playlistLength = 0, ended = false,
+}) {
+  const durationSeconds = duration > 0 ? Math.floor(duration) : null;
+  const positionSeconds = Math.max(0, Math.floor(position || 0));
+  const index = kind === 'playlist' && playlistIndex > 0 ? playlistIndex : 0;
+  const onLastVideo = kind !== 'playlist' || (playlistLength > 0 && index >= playlistLength - 1);
+
+  if (ended) {
+    // A playlist moves on by itself; the next video will report its own position.
+    if (!onLastVideo) return null;
+    return { positionSeconds: 0, durationSeconds, playlistIndex: 0, watched: true };
+  }
+
+  const reached = durationSeconds !== null && positionSeconds >= durationSeconds * WATCHED_RATIO;
+  return { positionSeconds, durationSeconds, playlistIndex: index, watched: reached && onLastVideo };
+}
+
+// IFrame Player API onError codes.
+export function playerErrorMessage(code) {
+  switch (code) {
+    case 2:
+      return 'This video link is broken.';
+    case 5:
+      return 'This video cannot play in your browser.';
+    case 100:
+      return 'This video was removed or made private.';
+    case 101:
+    case 150:
+      return 'The owner does not allow this video to play on other sites.';
+    case 153:
+      return 'YouTube could not tell which site is asking. A browser setting or extension may be hiding the page address.';
+    default:
+      return 'YouTube could not play this video.';
+  }
+}
