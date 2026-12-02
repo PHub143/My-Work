@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import './Videos.css';
 import { useAuth } from '../AuthContext';
@@ -29,6 +29,20 @@ const ErrorAlert = ({ children }) => (
 
 const VideoCard = ({ video, canManage, confirming, busy, onEdit, onAskDelete, onCancelDelete, onDelete }) => {
   const badge = progressBadge(video);
+  // Set by "Keep", so focus goes back to the "Delete" it came from.
+  const returnFocus = useRef(false);
+
+  const takeBackFocus = (button) => {
+    if (button && returnFocus.current) {
+      returnFocus.current = false;
+      button.focus();
+    }
+  };
+
+  const keep = () => {
+    returnFocus.current = true;
+    onCancelDelete();
+  };
 
   return (
     <li className="videos-card">
@@ -61,25 +75,34 @@ const VideoCard = ({ video, canManage, confirming, busy, onEdit, onAskDelete, on
 
       {canManage && (
         <div className="videos-card-admin">
+          {/* The keys stop React reusing the pressed "Delete" as the confirm. Focus
+              and the old button position both go to "Keep", so a double tap or a
+              held Enter can never delete. */}
           {confirming ? (
-            <>
+            <React.Fragment key="confirm">
               <span className="videos-card-question">Delete this video?</span>
               <button type="button" className="videos-card-action is-danger" onClick={onDelete} disabled={busy}>
                 {busy ? 'Deleting…' : 'Delete'}
               </button>
-              <button type="button" className="videos-card-action" onClick={onCancelDelete} disabled={busy}>
+              <button type="button" className="videos-card-action" onClick={keep} disabled={busy} autoFocus>
                 Keep
               </button>
-            </>
+            </React.Fragment>
           ) : (
-            <>
+            <React.Fragment key="actions">
               <button type="button" className="videos-card-action" onClick={onEdit} aria-label={`Edit ${video.title}`}>
                 Edit
               </button>
-              <button type="button" className="videos-card-action" onClick={onAskDelete} aria-label={`Delete ${video.title}`}>
+              <button
+                type="button"
+                ref={takeBackFocus}
+                className="videos-card-action"
+                onClick={onAskDelete}
+                aria-label={`Delete ${video.title}`}
+              >
                 Delete
               </button>
-            </>
+            </React.Fragment>
           )}
         </div>
       )}

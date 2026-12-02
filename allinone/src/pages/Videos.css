@@ -192,8 +192,10 @@
   border-top: 1px solid var(--line);
 }
 
+/* Its own row, with the two answers below it. */
 .videos-card-question {
-  margin-right: auto;
+  flex-basis: 100%;
+  padding-top: var(--space-2);
   font-size: 14px;
   line-height: 20px;
 }
@@ -214,7 +216,9 @@
   background: var(--surface-sunken);
 }
 
+/* At the far side from where the first "Delete" was pressed. */
 .videos-card-action.is-danger {
+  margin-right: auto;
   background: var(--rust);
   color: var(--on-rust);
 }

@@ -23,6 +23,7 @@ const Watch = ({ videoId }) => {
   const [load, setLoad] = useState({ phase: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [playerError, setPlayerError] = useState(null);
+  const [playlistResume, setPlaylistResume] = useState(null);
   const path = `/${encodeURIComponent(videoId)}`;
 
   useEffect(() => {
@@ -44,17 +45,17 @@ const Watch = ({ videoId }) => {
     setAttempt((count) => count + 1);
   };
 
+  // The player decides what to do when this fails; it never interrupts watching.
   const saveProgress = useCallback(
-    (progress, { final }) => {
-      videoRequest(token, `${path}/progress`, { method: 'PUT', body: progress, keepalive: final })
-        // Saving must never get in the way of watching; the next save tries again.
-        .catch(() => {});
-    },
+    (progress, { final }) =>
+      videoRequest(token, `${path}/progress`, { method: 'PUT', body: progress, keepalive: final }),
     [token, path],
   );
 
   const { video } = load;
-  const resume = video ? resumePoint(video) : null;
+  // A single video carries its start time in the player's address. A playlist is
+  // only moved by the player script, so its note waits until that has happened.
+  const resume = video?.kind === 'video' ? resumePoint(video) : playlistResume;
 
   return (
     <div className="video-watch">
@@ -86,7 +87,12 @@ const Watch = ({ videoId }) => {
 
         {video && (
           <>
-            <YouTubePlayer video={video} onProgress={saveProgress} onError={setPlayerError} />
+            <YouTubePlayer
+              video={video}
+              onProgress={saveProgress}
+              onError={setPlayerError}
+              onPlaylistResume={setPlaylistResume}
+            />
 
             {playerError !== null && <ErrorAlert>{playerErrorMessage(playerError)}</ErrorAlert>}
 

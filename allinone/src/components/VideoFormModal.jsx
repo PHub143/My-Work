@@ -20,8 +20,14 @@ const VideoFormModal = ({ video, onClose, onSaved }) => {
 
   useEffect(() => {
     const dialog = dialogRef.current;
+    const opener = document.activeElement;
     if (!dialog.open) dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      // The dialog leaves the page with this component, so the browser cannot
+      // hand focus back by itself.
+      opener?.focus?.();
+    };
   }, []);
 
   const canSubmit = !saving && (isEdit ? title.trim() !== '' : url.trim() !== '');

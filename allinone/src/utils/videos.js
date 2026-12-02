@@ -84,14 +84,11 @@ export function resumePoint({ kind, progress }) {
 }
 
 /**
- * What to cue when resuming a playlist. Videos can be removed from a playlist,
- * so a saved index may no longer exist; then it starts over.
+ * Where a playlist can really resume. Videos can be removed from a playlist, so
+ * the saved item may no longer exist; then it returns null: start over.
  */
-export function playlistCue(point, playlistLength) {
-  if (playlistLength > 0 && point.playlistIndex >= playlistLength) {
-    return { index: 0, startSeconds: 0 };
-  }
-  return { index: point.playlistIndex, startSeconds: point.positionSeconds };
+export function reachablePoint(point, playlistLength) {
+  return playlistLength > 0 && point.playlistIndex >= playlistLength ? null : point;
 }
 
 export function resumeLabel(point) {
@@ -136,6 +133,34 @@ export function progressSnapshot({
 
   const reached = durationSeconds !== null && positionSeconds >= durationSeconds * WATCHED_RATIO;
   return { positionSeconds, durationSeconds, playlistIndex: index, watched: reached && onLastVideo };
+}
+
+// A paused player's clock can creep by a fraction; that is not a new position.
+const MIN_PROGRESS_CHANGE_SECONDS = 2;
+
+function isNewProgress(next, last) {
+  return !last
+    || next.playlistIndex !== last.playlistIndex
+    || next.watched !== last.watched
+    || Math.abs(next.positionSeconds - last.positionSeconds) >= MIN_PROGRESS_CHANGE_SECONDS;
+}
+
+/**
+ * Wraps `send` so a player never repeats a position it has already saved. An
+ * idle tab that saved again would overwrite newer progress from another device.
+ * A save that fails is forgotten, so the next chance sends it again.
+ */
+export function createProgressSaver(send) {
+  let last = null;
+
+  return (snapshot, options) => {
+    if (!snapshot || !isNewProgress(snapshot, last)) return;
+    last = snapshot;
+    // Saving must never get in the way of watching.
+    Promise.resolve(send(snapshot, options)).catch(() => {
+      if (last === snapshot) last = null;
+    });
+  };
 }
 
 // IFrame Player API onError codes.

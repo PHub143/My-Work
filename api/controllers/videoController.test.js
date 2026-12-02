@@ -151,6 +151,22 @@ test('unknown ids answer 404', async () => {
   assert.equal((await run(controller.deleteVideoHandler, { params })).statusCode, 404);
 });
 
+test('NUL bytes are refused before they reach the database', async () => {
+  const reached = async () => assert.fail('the database was reached');
+  const { controller } = loadController({
+    service: { getVideo: reached, updateVideo: reached, deleteVideo: reached, saveProgress: reached },
+  });
+  const params = { id: 'v1\0' };
+  const status = async (handler, options) => (await run(handler, options)).statusCode;
+
+  assert.equal(await status(controller.getVideoHandler, { params }), 404);
+  assert.equal(await status(controller.updateVideoHandler, { params, body: { topic: 'other' } }), 404);
+  assert.equal(await status(controller.deleteVideoHandler, { params }), 404);
+  assert.equal(await status(controller.saveProgressHandler, { params, body: { positionSeconds: 1 } }), 404);
+  assert.equal(await status(controller.updateVideoHandler, { params: { id: 'v1' }, body: { title: 'a\0b' } }), 400);
+  assert.equal(await status(controller.createVideoHandler, { body: { url: LINK, title: 'a\0b' } }), 400);
+});
+
 test('reads and progress writes are always for the token user', async () => {
   const seen = [];
   const { controller } = loadController({

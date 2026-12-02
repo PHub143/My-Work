@@ -18,8 +18,12 @@ const MESSAGES = {
   notFound: 'Video not found.',
 };
 
+// Postgres cannot store a NUL byte in text; refuse it before it becomes a 500.
+const hasNul = (value) => String(value).includes('\0');
+
 const isValidTitle = (value) =>
-  typeof value === 'string' && value.trim() !== '' && value.trim().length <= TITLE_MAX;
+  typeof value === 'string' && value.trim() !== '' && value.trim().length <= TITLE_MAX
+  && !hasNul(value);
 
 const isWholeNumber = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
 
@@ -36,6 +40,8 @@ async function listVideosHandler(req, res, next) {
 
 async function getVideoHandler(req, res, next) {
   try {
+    if (hasNul(req.params.id)) return fail(res, 404, MESSAGES.notFound);
+
     const video = await videoService.getVideo(req.params.id, req.user.id);
     if (!video) return fail(res, 404, MESSAGES.notFound);
     return res.status(200).json({ video });
@@ -84,6 +90,8 @@ async function createVideoHandler(req, res, next) {
 
 async function updateVideoHandler(req, res, next) {
   try {
+    if (hasNul(req.params.id)) return fail(res, 404, MESSAGES.notFound);
+
     const body = req.body || {};
     const data = {};
 
@@ -107,6 +115,8 @@ async function updateVideoHandler(req, res, next) {
 
 async function deleteVideoHandler(req, res, next) {
   try {
+    if (hasNul(req.params.id)) return fail(res, 404, MESSAGES.notFound);
+
     await videoService.deleteVideo(req.params.id);
     return res.status(200).json({ message: 'Video deleted successfully.' });
   } catch (error) {
@@ -145,6 +155,8 @@ function readProgress(body) {
 // The row is always keyed on the token's user: the request cannot name one.
 async function saveProgressHandler(req, res, next) {
   try {
+    if (hasNul(req.params.id)) return fail(res, 404, MESSAGES.notFound);
+
     const progress = readProgress(req.body);
     if (progress.error) return fail(res, 400, progress.error);
 

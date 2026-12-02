@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 
 import {
   VIDEO_TOPICS,
+  createProgressSaver,
   embedUrl,
   filterVideos,
   formatTime,
   playerErrorMessage,
-  playlistCue,
   progressBadge,
   progressSnapshot,
+  reachablePoint,
   resumeLabel,
   resumePoint,
   topicLabel,
@@ -96,16 +97,60 @@ test('a playlist resumes the same video and time', () => {
 test('a shortened playlist starts over instead of cueing a missing video', () => {
   const point = { positionSeconds: 90, playlistIndex: 2 };
 
-  assert.deepEqual(playlistCue(point, 19), { index: 2, startSeconds: 90 });
-  assert.deepEqual(playlistCue(point, 1), { index: 0, startSeconds: 0 });
-  assert.deepEqual(playlistCue(point, 2), { index: 0, startSeconds: 0 });
+  assert.deepEqual(reachablePoint(point, 19), point);
+  assert.equal(reachablePoint(point, 1), null);
+  assert.equal(reachablePoint(point, 2), null);
   // Length unknown: trust the saved position.
-  assert.deepEqual(playlistCue(point, 0), { index: 2, startSeconds: 90 });
+  assert.deepEqual(reachablePoint(point, 0), point);
   // And a stale index from the player is never saved back.
   assert.equal(
     progressSnapshot({ kind: 'playlist', position: 10, duration: 600, playlistIndex: 2, playlistLength: 1 }).playlistIndex,
     0,
   );
+});
+
+const at = (positionSeconds, extra) => ({ positionSeconds, playlistIndex: 0, watched: false, ...extra });
+
+test('an idle player never saves the same position again', () => {
+  const sent = [];
+  const save = createProgressSaver(async (snapshot) => { sent.push(snapshot.positionSeconds); });
+
+  save(at(106));
+  // The tab is hidden, then closed, while still paused.
+  save(at(106));
+  save(at(107));
+  assert.deepEqual(sent, [106]);
+
+  // A seek while paused, or playing on, is new.
+  save(at(40));
+  save(at(55));
+  assert.deepEqual(sent, [106, 40, 55]);
+});
+
+test('a new playlist item or a watched mark is always saved', () => {
+  const sent = [];
+  const save = createProgressSaver(async (snapshot) => { sent.push(snapshot); });
+
+  save(at(0));
+  save(at(0, { playlistIndex: 1 }));
+  save(at(0, { playlistIndex: 1, watched: true }));
+  save(null);
+  assert.equal(sent.length, 3);
+});
+
+test('a failed save is sent again at the next chance', async () => {
+  let calls = 0;
+  const save = createProgressSaver(async () => {
+    calls += 1;
+    if (calls === 1) throw new Error('offline');
+  });
+
+  save(at(30));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  save(at(30));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  save(at(30));
+  assert.equal(calls, 2);
 });
 
 test('cards say Watched or where to resume', () => {
