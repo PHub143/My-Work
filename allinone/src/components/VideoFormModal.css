@@ -41,7 +41,9 @@
     padding: var(--space-6);
   }
 
+  /* Two equal buttons; the tighter padding keeps "Add video" on one line. */
   .video-form-actions > * {
     flex: 1;
+    padding: 0 var(--space-3);
   }
 }

@@ -46,9 +46,12 @@
   max-width: 360px;
 }
 
+/* Scrolls sideways on very narrow screens. The tabs overlap the underline by
+   1px, so vertical overflow is hidden or it would add a second scrollbar. */
 .videos-topics {
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .videos-state {
@@ -248,8 +251,9 @@
     max-width: none;
   }
 
+  /* Tabs grow to share the row; the small padding lets all five fit at 320px. */
   .videos-topics .as-tab {
     flex: 1 0 auto;
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-1);
   }
 }

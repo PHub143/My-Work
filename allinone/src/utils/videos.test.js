@@ -7,6 +7,7 @@ import {
   filterVideos,
   formatTime,
   playerErrorMessage,
+  playlistCue,
   progressBadge,
   progressSnapshot,
   resumeLabel,
@@ -90,6 +91,21 @@ test('a playlist resumes the same video and time', () => {
   assert.deepEqual(at(2, 599), { positionSeconds: 0, playlistIndex: 2 });
   assert.equal(at(0, 0), null);
   assert.equal(resumeLabel(at(2, 90)), 'video 3, 1:30');
+});
+
+test('a shortened playlist starts over instead of cueing a missing video', () => {
+  const point = { positionSeconds: 90, playlistIndex: 2 };
+
+  assert.deepEqual(playlistCue(point, 19), { index: 2, startSeconds: 90 });
+  assert.deepEqual(playlistCue(point, 1), { index: 0, startSeconds: 0 });
+  assert.deepEqual(playlistCue(point, 2), { index: 0, startSeconds: 0 });
+  // Length unknown: trust the saved position.
+  assert.deepEqual(playlistCue(point, 0), { index: 2, startSeconds: 90 });
+  // And a stale index from the player is never saved back.
+  assert.equal(
+    progressSnapshot({ kind: 'playlist', position: 10, duration: 600, playlistIndex: 2, playlistLength: 1 }).playlistIndex,
+    0,
+  );
 });
 
 test('cards say Watched or where to resume', () => {

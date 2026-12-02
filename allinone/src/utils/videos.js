@@ -83,6 +83,17 @@ export function resumePoint({ kind, progress }) {
   return { positionSeconds: worthResuming ? positionSeconds : 0, playlistIndex };
 }
 
+/**
+ * What to cue when resuming a playlist. Videos can be removed from a playlist,
+ * so a saved index may no longer exist; then it starts over.
+ */
+export function playlistCue(point, playlistLength) {
+  if (playlistLength > 0 && point.playlistIndex >= playlistLength) {
+    return { index: 0, startSeconds: 0 };
+  }
+  return { index: point.playlistIndex, startSeconds: point.positionSeconds };
+}
+
 export function resumeLabel(point) {
   const time = formatTime(point.positionSeconds);
   return point.playlistIndex > 0 ? `video ${point.playlistIndex + 1}, ${time}` : time;
@@ -112,8 +123,10 @@ export function progressSnapshot({
 }) {
   const durationSeconds = duration > 0 ? Math.floor(duration) : null;
   const positionSeconds = Math.max(0, Math.floor(position || 0));
-  const index = kind === 'playlist' && playlistIndex > 0 ? playlistIndex : 0;
-  const onLastVideo = kind !== 'playlist' || (playlistLength > 0 && index >= playlistLength - 1);
+  let index = kind === 'playlist' && playlistIndex > 0 ? playlistIndex : 0;
+  // The player can keep reporting an index past the end of a shortened playlist.
+  if (playlistLength > 0) index = Math.min(index, playlistLength - 1);
+  const onLastVideo = kind !== 'playlist' || (playlistLength > 0 && index === playlistLength - 1);
 
   if (ended) {
     // A playlist moves on by itself; the next video will report its own position.
@@ -134,9 +147,10 @@ export function playerErrorMessage(code) {
       return 'This video cannot play in your browser.';
     case 100:
       return 'This video was removed or made private.';
+    // YouTube uses these for removed videos too, not only for blocked embedding.
     case 101:
     case 150:
-      return 'The owner does not allow this video to play on other sites.';
+      return 'This video cannot be played here. It may be removed, or its owner may not allow it on other sites.';
     case 153:
       return 'YouTube could not tell which site is asking. A browser setting or extension may be hiding the page address.';
     default:

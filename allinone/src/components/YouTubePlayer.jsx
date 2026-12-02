@@ -1,6 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import './YouTubePlayer.css';
-import { PROGRESS_SAVE_INTERVAL_MS, embedUrl, progressSnapshot, resumePoint } from '../utils/videos';
+import {
+  PROGRESS_SAVE_INTERVAL_MS,
+  embedUrl,
+  playlistCue,
+  progressSnapshot,
+  resumePoint,
+} from '../utils/videos';
 import { loadYouTubeIframeApi } from '../utils/youtubeIframeApi';
 
 const ALLOW = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
@@ -76,8 +82,7 @@ const YouTubePlayer = ({ video, onProgress, onError }) => {
                 player.cuePlaylist({
                   listType: 'playlist',
                   list: video.youtubeId,
-                  index: resume.playlistIndex,
-                  startSeconds: resume.positionSeconds,
+                  ...playlistCue(resume, player.getPlaylist()?.length ?? 0),
                 });
               }
             },
