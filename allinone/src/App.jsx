@@ -21,6 +21,8 @@ const English = lazy(() => import('./pages/English'));
 const YbmExam = lazy(() => import('./pages/YbmExam'));
 const Hacker = lazy(() => import('./pages/Hacker'));
 const HackerExam = lazy(() => import('./pages/HackerExam'));
+const Videos = lazy(() => import('./pages/Videos'));
+const VideoWatch = lazy(() => import('./pages/VideoWatch'));
 const Users = lazy(() => import('./pages/Users'));
 const Feedback = lazy(() => import('./pages/Feedback'));
 const Inbox = lazy(() => import('./pages/Inbox'));
@@ -90,6 +92,8 @@ const AppShell = () => {
               <Route path='/learning/ai-103/practice' element={<AI103Practice />} />
               <Route path='/learning/ai-102' element={<AI102 />} />
               <Route path='/learning/ai-102/practice' element={<AI102Practice />} />
+              <Route path='/learning/videos' element={<Videos />} />
+              <Route path='/learning/videos/:videoId' element={<VideoWatch />} />
               <Route path='/learning/english' element={<English />} />
               <Route path='/learning/english/toeic/ybm/:volumeId' element={<English />} />
               <Route

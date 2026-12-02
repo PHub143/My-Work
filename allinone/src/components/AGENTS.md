@@ -20,7 +20,7 @@ Shared UI components, navigation, route guards, modals, and loading states.
 
 | Component | Description |
 |---|---|
-| `AppNav.jsx` | The app shell navigation. Wide screens: top bar (wordmark, section links, feedback / theme / sign out, account badge). Phones: app bar + bottom tabs, with a "More" sheet for admins. Students get Home / AI / English as their links (the AI link covers `/learning/ai-103` and `/learning/ai-102`); admins get Study, Documents, Gallery, Inbox, Users, Feedback plus a Home / AI / English sub-nav inside `/learning`. Replaces the old `AppRail` and `LearningTabs`; pages must not render their own track tabs. |
+| `AppNav.jsx` | The app shell navigation. Wide screens: top bar (wordmark, section links, feedback / theme / sign out, account badge). Phones: app bar + bottom tabs, with a "More" sheet for admins. Students get Home / AI / English / Videos as their links (the AI link covers `/learning/ai-103` and `/learning/ai-102`); admins get Study, Documents, Gallery, Inbox, Users, Feedback plus a Home / AI / English / Videos sub-nav inside `/learning`. Replaces the old `AppRail` and `LearningTabs`; pages must not render their own track tabs. |
 | `TopBar.jsx` | 56px bar above signed-in pages: search, `DriveSwitcher`, one primary action. |
 | `AiTrackSwitch.jsx` | AI-103 ↔ AI-102 segmented sub-switch shown on those two pages (parallel to `ToeicCollectionSwitch` for English). |
 | `ToeicHub.jsx` | The TOEIC collection hub shared by `pages/English.jsx` (YBM) and `pages/Hacker.jsx`: collection switch, volume tabs, ready count and one card per test (Completed / In progress / Not started / Not available). Pages keep their own data and pass the resolved volume and statuses. Styles in `ToeicHub.css`. |
@@ -33,6 +33,8 @@ Shared UI components, navigation, route guards, modals, and loading states.
 | `Spinner.jsx` | Loading spinner fallback for `Suspense` |
 | `FileModal.jsx` | File preview/action modal |
 | `FeedbackModal.jsx` | Feedback submit dialog opened from `AppNav`; category + message + up to 3 image attachments |
+| `YouTubePlayer.jsx` | YouTube's embedded player (privacy-enhanced domain) for `pages/VideoWatch.jsx`; reports progress and errors through the IFrame API. Keep it at least 200 x 200px, draw nothing over it, and keep its `referrerPolicy` (YouTube error 153 without it) |
+| `VideoFormModal.jsx` | Admin add/edit dialog for the video library (native `<dialog>`) |
 | `DriveSwitcher.jsx` | Google Drive configuration selector |
 | `AccessLocked.jsx` | Non-admin access denied screen |
 | `PassagePanel.jsx` | Reading passage renderer for English learning pages (blank markers, multi-passage sets) |

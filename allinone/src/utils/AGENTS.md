@@ -14,6 +14,10 @@ Helper utilities, role logic, and learning module functions.
 | `ai102.js` | AI-102 content helpers |
 | `ybm.js` | YBM TOEIC: booklet page and audio URLs, option keys, test readiness, attempt persistence (localStorage), scoring |
 | `ybm.test.js` | Tests for `ybm.js`, the manifest, and the answer keys |
+| `videos.js` | Video library pure helpers: topic vocab (mirrors `api/controllers/videoController.js`), filtering, embed/watch URLs, resume and watched rules, player error messages |
+| `videos.test.js` | Tests for `videos.js` |
+| `videosApi.js` | `videoRequest(token, path, options)`: bearer fetch wrapper for `/videos/*` |
+| `youtubeIframeApi.js` | Loads YouTube's IFrame Player API script once, on the first watch page |
 | `toeicScore.js` | Raw-to-scaled TOEIC conversion (5–495 per section, 990 cap) |
 | `feedback.js` | Feedback category/status vocab + label helpers, `filterFeedback()`, `countByStatus()`; ids mirror `api/controllers/feedbackController.js` |
 | `feedback.test.js` | Tests for `feedback.js` |
