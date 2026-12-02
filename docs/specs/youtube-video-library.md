@@ -1,7 +1,7 @@
 # YouTube video library
 
 **Status:** Approved
-**Size:** L  **Branch:** `feat/youtube-video-library`  **Updated:** 2026-12-02
+**Size:** L  **Branch:** `feat/youtube-video-library`  **Updated:** 2026-12-03
 
 Approval: after answering the clarifying questions the user wrote "after done
 write the plan, go head and implement it".
@@ -206,12 +206,55 @@ Topic ids are mirrored in `api/controllers/videoController.js` and
 
 ## Changes during build
 
-_None yet._
+- Commits are split by area (plan, API, frontend, folder guides, fixes) instead
+  of by the two milestones.
+- A playlist can lose videos after someone saved their place. A saved item that
+  no longer exists now starts the playlist over, and the stale item number is
+  never saved back.
+- YouTube reports error 101/150 for removed videos too, not only for blocked
+  embedding, so the message names both.
+- Phone layout: smaller padding on the topic tabs and dialog buttons.
 
 ## Verification evidence
 
+Run on 2026-12-03. "Test server" means the real `api/server.js` against a
+throwaway local Postgres, with the frontend from `npm run dev` in the app's
+browser pane. Nothing ran against production data or a Drive account.
+
+Commands:
+
+- `api/`: `node --test utils/youtube.test.js services/youtubeService.test.js controllers/videoController.test.js routes/videoRoutes.test.js` → 23/23 pass.
+  `node --test auth-role.test.js controllers/learningResultController.test.js` → 34/34 pass.
+- `allinone/`: `npm test` → 132/132 pass. `npm run build` passes.
+  `npm run lint` reports one error in `vite.config.js` (`process` is not
+  defined), a file this branch does not change.
+- Schema: `migration.sql` applied to the old schema leaves an empty diff against
+  the new one; `prisma db push` from old to new succeeded without
+  `--accept-data-loss` and kept an existing user row.
+
 | AC | Result | Proof |
 | --- | --- | --- |
+| AC-1 | Pass | Student: Videos in the top bar, in the phone bottom tabs (320 and 390 px) and as a card on Learning home. Admin: Videos in the Study sub-nav. |
+| AC-2 | Pass | List showed thumbnails, titles, channels, topics and the Playlist mark; 0 iframes and 0 YouTube scripts on the list page. |
+| AC-3 | Pass | iframe on `youtube-nocookie.com`, `referrerpolicy=strict-origin-when-cross-origin`, play button shown (no autoplay), played after a click, "Watch on YouTube" link. |
+| AC-4 | Pass | A 19-video playlist played in the playlist player. |
+| AC-5 | Pass | Search "bunny" gave 2; adding topic English gave "No videos match."; clear restored the list. `videos.test.js`. |
+| AC-6 | Pass | Live API: watch, youtu.be, shorts, live, embed and playlist links returned 201 with real title, channel and thumbnail. UI: admin added a playlist with topic English. Title override: `videoController.test.js`. |
+| AC-7 | Pass | Live API: 400 (vimeo, malformed JSON), 409 (duplicate), 422 (unknown id). UI showed "Paste a YouTube video or playlist link." The 422 case used a made-up id; a real video with embedding switched off was not tried. |
+| AC-8 | Pass | Test server with YouTube blocked: POST returned 502 and the dialog said to type a title; saving with a title returned 201 with the standard video thumbnail. |
+| AC-9 | Pass | UI: edit dialog prefilled and saved; delete asked first, Keep kept it, Delete removed it, still gone after reload. Student saw no add/edit/delete controls. |
+| AC-10 | Pass | Live API: 401 without a token, 403 with a bad token and for a student's add/edit/delete, 404 for unknown ids. `videoRoutes.test.js`. |
+| AC-11 | Pass | Seen in the browser: spinner while slow, empty library (admin hint), list load error with Retry, watch page error with Retry, "Video not found". Empty library was forced by faking the list response. |
+| AC-12 | Pass | 320, 375 and 390 px: page scroll width equals screen width; player 288×200, 343×200, 358×201. Light, sepia and dark screenshots readable. Emulated in the browser pane, not a real phone. |
+| AC-13 | Pass | Saved at 27 s on leaving; reopening showed "Starts where you stopped: 0:27." and played from there. Progress survived a new sign-in. |
+| AC-14 | Pass | Playlist saved at video 4, 0:40, cued that video and kept saving it. A playlist that shrank to 1 video started over and saved item 0. |
+| AC-15 | Pass | Cards showed "Resume at 0:27" with a bar, "Resume at video 4, 0:46", and "Watched". |
+| AC-16 | Pass | Live API: one student's progress was invisible to another, who had 0 progress rows. `videoController.test.js`. |
+| AC-17 | Pass | With the player script blocked the video played and no error showed. With saving forced to fail the video kept playing, with no alert and no unhandled error. |
+| AC-18 | Pass | A video that does not exist showed YouTube's own notice, our message under the player and the "Watch on YouTube" link. `videos.test.js`. |
+
+Not verified: the deployed site (GitHub Pages and Render), YouTube lookups from
+Render's servers, and real phones.
 
 ## Review log
 
@@ -220,4 +263,9 @@ _None yet._
 
 ## Follow-ups
 
-- None yet.
+- If a playlist shrank, the line "Starts where you stopped: video N" can still
+  name the missing video, although playback correctly starts over.
+- `api/services/defaultAdminService.js` falls back to a built-in admin password
+  when `DEFAULT_ADMIN_PASSWORD` is unset. Check it is set on Render. (Existing
+  code, not changed here.)
+- `allinone/vite.config.js` has an existing lint error.
