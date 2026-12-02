@@ -274,11 +274,6 @@ Render's servers, and real phones.
 
 ## Follow-ups
 
-- `api/services/defaultAdminService.js` falls back to a built-in admin password
-  when `DEFAULT_ADMIN_PASSWORD` is unset. Check it is set on Render. (Existing
-  code, not changed here.)
-- `api/server.js` sends the raw error message with any 500, which can show
-  database details. (Existing code.)
 - If YouTube answered 403 to Render's own lookups, adding a video would say
   "refused" and a typed title would not get past it. Not seen; watch the first
   add on the live site.
