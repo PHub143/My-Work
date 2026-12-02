@@ -145,20 +145,28 @@ function isNewProgress(next, last) {
     || Math.abs(next.positionSeconds - last.positionSeconds) >= MIN_PROGRESS_CHANGE_SECONDS;
 }
 
+// How long after a failed save the same place may still be sent again. Later
+// than this another device may have moved on, and resending would undo that.
+const RETRY_WINDOW_MS = 30000;
+
 /**
- * Wraps `send` so a player never repeats a position it has already saved. An
+ * Wraps `send` so a player does not repeat a position it has already sent. An
  * idle tab that saved again would overwrite newer progress from another device.
- * A save that fails is forgotten, so the next chance sends it again.
+ * A save that fails may be repeated, but only for a short while.
  */
-export function createProgressSaver(send) {
+export function createProgressSaver(send, now = Date.now) {
   let last = null;
 
-  return (snapshot, options) => {
-    if (!snapshot || !isNewProgress(snapshot, last)) return;
-    last = snapshot;
+  return (snapshot) => {
+    if (!snapshot) return;
+    const isNew = isNewProgress(snapshot, last?.snapshot);
+    if (!isNew && !(last.failed && now() - last.since < RETRY_WINDOW_MS)) return;
+
+    const attempt = { snapshot, failed: false, since: isNew ? now() : last.since };
+    last = attempt;
     // Saving must never get in the way of watching.
-    Promise.resolve(send(snapshot, options)).catch(() => {
-      if (last === snapshot) last = null;
+    Promise.resolve(send(snapshot)).catch(() => {
+      attempt.failed = true;
     });
   };
 }

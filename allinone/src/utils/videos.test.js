@@ -138,6 +138,8 @@ test('a new playlist item or a watched mark is always saved', () => {
   assert.equal(sent.length, 3);
 });
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 test('a failed save is sent again at the next chance', async () => {
   let calls = 0;
   const save = createProgressSaver(async () => {
@@ -146,11 +148,35 @@ test('a failed save is sent again at the next chance', async () => {
   });
 
   save(at(30));
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await settle();
   save(at(30));
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await settle();
   save(at(30));
   assert.equal(calls, 2);
+});
+
+test('an old failed save is never resent, but watching on still saves', async () => {
+  let clock = 0;
+  let calls = 0;
+  const save = createProgressSaver(async () => {
+    calls += 1;
+    throw new Error('offline');
+  }, () => clock);
+
+  save(at(30));
+  await settle();
+  clock = 20000;
+  save(at(30));
+  await settle();
+  assert.equal(calls, 2);
+
+  // The window counts from the first try, so retries cannot keep it open.
+  clock = 31000;
+  save(at(30));
+  assert.equal(calls, 2);
+
+  save(at(50));
+  assert.equal(calls, 3);
 });
 
 test('cards say Watched or where to resume', () => {

@@ -17,8 +17,8 @@ const ALLOW = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyrosc
  * takes it over, so React must not manage it too. It plays even when the API
  * script is blocked; only resume-saving and error messages need the script.
  *
- * `onProgress(snapshot, { final })` returns a promise that rejects if the save
- * failed. `onError(code)` gets null once something plays again.
+ * `onProgress(snapshot)` returns a promise that rejects if the save failed.
+ * `onError(code)` gets null once something plays again.
  * `onPlaylistResume(point)` reports where a playlist was moved back to.
  *
  * The props must stay the same objects while a video is open: changing one
@@ -54,7 +54,7 @@ const YouTubePlayer = ({ video, onProgress, onError, onPlaylistResume }) => {
     let hasPlayed = false;
     const save = createProgressSaver(onProgress);
 
-    const report = ({ ended = false, final = false } = {}) => {
+    const report = ({ ended = false } = {}) => {
       if (!isReady || !hasPlayed || !player?.getCurrentTime) return;
       const snapshot = progressSnapshot({
         kind: video.kind,
@@ -64,7 +64,7 @@ const YouTubePlayer = ({ video, onProgress, onError, onPlaylistResume }) => {
         playlistLength: isPlaylist ? player.getPlaylist()?.length ?? 0 : 0,
         ended,
       });
-      save(snapshot, { final });
+      save(snapshot);
     };
 
     const stopTimer = () => {
@@ -133,7 +133,7 @@ const YouTubePlayer = ({ video, onProgress, onError, onPlaylistResume }) => {
         // The plain iframe still plays.
       });
 
-    const flush = () => report({ final: true });
+    const flush = () => report();
     const flushWhenHidden = () => {
       if (document.visibilityState === 'hidden') flush();
     };

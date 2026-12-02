@@ -46,9 +46,10 @@ const Watch = ({ videoId }) => {
   };
 
   // The player decides what to do when this fails; it never interrupts watching.
+  // keepalive: a save made just before the tab closes must still arrive.
   const saveProgress = useCallback(
-    (progress, { final }) =>
-      videoRequest(token, `${path}/progress`, { method: 'PUT', body: progress, keepalive: final }),
+    (progress) =>
+      videoRequest(token, `${path}/progress`, { method: 'PUT', body: progress, keepalive: true }),
     [token, path],
   );
 
