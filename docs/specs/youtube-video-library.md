@@ -1,6 +1,6 @@
 # YouTube video library
 
-**Status:** PR open
+**Status:** PR open (https://github.com/PHub143/My-Work/pull/6)
 **Size:** L  **Branch:** `feat/youtube-video-library`  **Updated:** 2026-12-03
 
 Approval: after answering the clarifying questions the user wrote "after done
