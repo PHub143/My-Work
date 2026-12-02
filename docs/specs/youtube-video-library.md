@@ -160,9 +160,14 @@ Topic ids are mirrored in `api/controllers/videoController.js` and
 - API asleep (Render free plan): the spinner shows until it answers.
 - YouTube unreachable on add: ask for a title (502).
 - Video removed later: YouTube's player says so, and our message sits under it.
-- Player script blocked: the plain iframe still plays; nothing is saved.
+- Player script blocked: the plain iframe still plays; nothing is saved. A
+  playlist then starts at its first video and shows no "starts where you
+  stopped" line.
 - Save fails: ignored quietly; the next save tries again.
-- Two devices at once: the last save wins.
+- Two devices at once: the last save wins. A paused tab does not send the same
+  place again, so leaving it open cannot overwrite newer progress.
+- Play pressed before the player script is ready: a playlist jumps to the saved
+  place once it is, and nothing is saved before that.
 - Opening a video without pressing play never overwrites saved progress.
 
 ### Decisions
@@ -214,6 +219,9 @@ Topic ids are mirrored in `api/controllers/videoController.js` and
 - YouTube reports error 101/150 for removed videos too, not only for blocked
   embedding, so the message names both.
 - Phone layout: smaller padding on the topic tabs and dialog buttons.
+- After review round 1: the delete confirm is on two rows with "Delete" far from
+  where it was first pressed; the player never repeats a saved place; the
+  playlist resume line appears only once the playlist has really been moved.
 
 ## Verification evidence
 
@@ -223,9 +231,9 @@ browser pane. Nothing ran against production data or a Drive account.
 
 Commands:
 
-- `api/`: `node --test utils/youtube.test.js services/youtubeService.test.js controllers/videoController.test.js routes/videoRoutes.test.js` → 23/23 pass.
+- `api/`: `node --test utils/youtube.test.js services/youtubeService.test.js controllers/videoController.test.js routes/videoRoutes.test.js` → 24/24 pass.
   `node --test auth-role.test.js controllers/learningResultController.test.js` → 34/34 pass.
-- `allinone/`: `npm test` → 132/132 pass. `npm run build` passes.
+- `allinone/`: `npm test` → 135/135 pass. `npm run build` passes.
   `npm run lint` reports one error in `vite.config.js` (`process` is not
   defined), a file this branch does not change.
 - Schema: `migration.sql` applied to the old schema leaves an empty diff against
@@ -242,16 +250,16 @@ Commands:
 | AC-6 | Pass | Live API: watch, youtu.be, shorts, live, embed and playlist links returned 201 with real title, channel and thumbnail. UI: admin added a playlist with topic English. Title override: `videoController.test.js`. |
 | AC-7 | Pass | Live API: 400 (vimeo, malformed JSON), 409 (duplicate), 422 (unknown id). UI showed "Paste a YouTube video or playlist link." The 422 case used a made-up id; a real video with embedding switched off was not tried. |
 | AC-8 | Pass | Test server with YouTube blocked: POST returned 502 and the dialog said to type a title; saving with a title returned 201 with the standard video thumbnail. |
-| AC-9 | Pass | UI: edit dialog prefilled and saved; delete asked first, Keep kept it, Delete removed it, still gone after reload. Student saw no add/edit/delete controls. |
+| AC-9 | Pass | UI: edit dialog prefilled and saved; delete asked first, Keep kept it, Delete removed it, still gone after reload. A double tap (320 px), a double click and a held Enter on "Delete" deleted nothing. Focus goes to "Keep", and returns to the opener when the dialog closes. Student saw no add/edit/delete controls. |
 | AC-10 | Pass | Live API: 401 without a token, 403 with a bad token and for a student's add/edit/delete, 404 for unknown ids. `videoRoutes.test.js`. |
 | AC-11 | Pass | Seen in the browser: spinner while slow, empty library (admin hint), list load error with Retry, watch page error with Retry, "Video not found". Empty library was forced by faking the list response. |
 | AC-12 | Pass | 320, 375 and 390 px: page scroll width equals screen width; player 288×200, 343×200, 358×201. Light, sepia and dark screenshots readable. Emulated in the browser pane, not a real phone. |
-| AC-13 | Pass | Saved at 27 s on leaving; reopening showed "Starts where you stopped: 0:27." and played from there. Progress survived a new sign-in. |
-| AC-14 | Pass | Playlist saved at video 4, 0:40, cued that video and kept saving it. A playlist that shrank to 1 video started over and saved item 0. |
+| AC-13 | Pass | Saved at 27 s on leaving; reopening showed "Starts where you stopped: 0:27." and played from there. Progress survived a new sign-in. Paused at 105 s, then "another device" saved 480 s: hiding and leaving the paused tab left 480. Playing again, and seeking while paused, were saved. |
+| AC-14 | Pass | Playlist saved at video 4, 0:40, cued that video and kept saving it. A playlist that shrank to 1 video started over, saved item 0 and showed no resume line. Play pressed before the (delayed) player script loaded: it jumped to video 4 and only video 4 was saved. |
 | AC-15 | Pass | Cards showed "Resume at 0:27" with a bar, "Resume at video 4, 0:46", and "Watched". |
 | AC-16 | Pass | Live API: one student's progress was invisible to another, who had 0 progress rows. `videoController.test.js`. |
 | AC-17 | Pass | With the player script blocked the video played and no error showed. With saving forced to fail the video kept playing, with no alert and no unhandled error. |
-| AC-18 | Pass | A video that does not exist showed YouTube's own notice, our message under the player and the "Watch on YouTube" link. `videos.test.js`. |
+| AC-18 | Pass | A video that does not exist showed YouTube's own notice, our message under the player and the "Watch on YouTube" link. In a playlist the message cleared once the next video played. `videos.test.js`. |
 
 Not verified: the deployed site (GitHub Pages and Render), YouTube lookups from
 Render's servers, and real phones.
@@ -260,12 +268,16 @@ Render's servers, and real phones.
 
 | Round | Verdict | Blockers / majors | Resolution |
 | --- | --- | --- | --- |
+| 1 | FIX | Major: a paused tab re-saved its old place over newer progress. Major: a double tap or held Enter passed through the delete confirm. Plus 5 minor. | All 7 fixed with tests or browser checks (see AC-9, 13, 14, 18). Minor: player error now clears; playlist resume when play comes early or the script is blocked; dialog returns focus; NUL bytes give 400/404; stale resume line gone. |
 
 ## Follow-ups
 
-- If a playlist shrank, the line "Starts where you stopped: video N" can still
-  name the missing video, although playback correctly starts over.
 - `api/services/defaultAdminService.js` falls back to a built-in admin password
   when `DEFAULT_ADMIN_PASSWORD` is unset. Check it is set on Render. (Existing
   code, not changed here.)
+- `api/server.js` sends the raw error message with any 500, which can show
+  database details. (Existing code.)
+- If YouTube answered 403 to Render's own lookups, adding a video would say
+  "refused" and a typed title would not get past it. Not seen; watch the first
+  add on the live site.
 - `allinone/vite.config.js` has an existing lint error.
