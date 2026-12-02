@@ -7,6 +7,7 @@ Shared utility modules.
 | File | Description |
 |---|---|
 | `encryption.js` | AES-256-GCM/CBC encrypt/decrypt for Drive config secrets. Uses `ENCRYPTION_KEY` from env. |
+| `youtube.js` | `parseYouTubeUrl()` (link to `{ kind, youtubeId }`) and `canonicalUrl()`. A pasted URL is never fetched as given |
 | `roles.js` | Role normalization (`ADMIN`, `STUDENT`), `isAdminUser()`, `hasRole()`, `primaryRole()`, `withNormalizedRoles()` |
 
 ## Encryption
