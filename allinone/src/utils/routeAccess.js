@@ -6,8 +6,11 @@ export const ADMIN_LOGIN_ROUTE = '/bossin';
 
 export const isLearningPath = (path = '') => path.startsWith('/learning');
 
+// The YouTube library is open to students but is not part of Study.
+const isYouTubePath = (path = '') => path.startsWith('/youtube');
+
 export const canRoleAccessPath = (user, path, { isAdmin, isStudent }) => {
   if (isAdmin(user)) return true;
-  if (isLearningPath(path)) return isStudent(user);
+  if (isLearningPath(path) || isYouTubePath(path)) return isStudent(user);
   return false;
 };

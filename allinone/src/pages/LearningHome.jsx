@@ -24,12 +24,6 @@ const TRACKS = [
     subtitle: 'TOEIC practice — YBM 실전토익 1000',
     detail: `${YBM_VOLUMES.length * TESTS_PER_VOLUME} full tests`,
   },
-  {
-    to: '/learning/videos',
-    title: 'Videos',
-    subtitle: 'YouTube lessons for your study tracks',
-    detail: 'Video library',
-  },
 ];
 
 const ArrowRight = () => (

@@ -224,6 +224,21 @@ Topic ids are mirrored in `api/controllers/videoController.js` and
   where it was first pressed; the player never repeats a saved place; the
   playlist resume line appears only once the playlist has really been moved.
 
+## Changes after merge (2026-12-06)
+
+Requested by the user after PR 6 merged. Branch `feat/youtube-tab`.
+
+- The library is its own section called "YouTube", no longer part of Study.
+  Routes are `/youtube` and `/youtube/:videoId`; the old `/learning/videos`
+  links redirect. It has its own nav link, and the Study home no longer has a
+  Videos tile. Signed-in students and admins can open it.
+- Topics are free text instead of a fixed list of four. When adding or editing a
+  video, an admin picks a topic already in use or chooses "New topic…" and types
+  one (1 to 40 characters). A typed name that matches an existing topic in any
+  letter case reuses it. The topic filter on the page lists every topic in use.
+  No schema change: `Video.topic` was already a string.
+- The routes and topics in the sections above describe the first version.
+
 ## Verification evidence
 
 Run on 2026-12-03. "Test server" means the real `api/server.js` against a

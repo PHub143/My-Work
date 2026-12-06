@@ -10,8 +10,9 @@ import './AppNav.css';
  * The app shell navigation, one component with three layouts:
  *  - wide screens: a top bar (wordmark, section links, actions, account badge)
  *  - phones: an app bar on top and a bottom tab bar
- *  - admins inside /learning also get the Home / AI / English / Videos tracks as a sub-nav
- * Students see the study tracks as their main links; admins see the admin sections.
+ *  - admins inside /learning also get the Home / AI / English tracks as a sub-nav
+ * Students see the study tracks and YouTube as their main links; admins see the admin
+ * sections and YouTube. YouTube is its own section, not a study track.
  */
 
 const Glyph = ({ children, box = 20 }) => (
@@ -106,15 +107,19 @@ const GEAR = (
 );
 
 // `match` lists path prefixes that mark a link current; without it the path must equal `to`.
-const STUDENT_LINKS = [
+const STUDY_LINKS = [
   { to: '/learning/home', label: 'Home', icon: 'home' },
   { to: '/learning/ai-103', label: 'AI', icon: 'ai', match: ['/learning/ai-103', '/learning/ai-102'] },
-  { to: '/learning/english', label: 'English', icon: 'english', match: ['/learning/english'] },
-  { to: '/learning/videos', label: 'Videos', icon: 'videos', match: ['/learning/videos'] }
+  { to: '/learning/english', label: 'English', icon: 'english', match: ['/learning/english'] }
 ];
+
+const YOUTUBE_LINK = { to: '/youtube', label: 'YouTube', icon: 'videos', match: ['/youtube'] };
+
+const STUDENT_LINKS = [...STUDY_LINKS, YOUTUBE_LINK];
 
 const ADMIN_LINKS = [
   { to: '/learning/home', label: 'Study', match: ['/learning'] },
+  YOUTUBE_LINK,
   { to: '/documents', label: 'Documents', match: ['/documents'] },
   { to: '/gallery', label: 'Gallery', match: ['/gallery'] },
   { to: '/inbox', label: 'Inbox', match: ['/inbox'] },
@@ -137,12 +142,13 @@ const ADMIN_TABS = [
 // Admin phone tabs hold four sections; the rest open from a "More" sheet.
 const MORE_LINKS = [
   { to: '/learning/home', label: 'Study', icon: 'english' },
+  { to: '/youtube', label: 'YouTube', icon: 'videos' },
   { to: '/gallery', label: 'Gallery', icon: 'gallery' },
   { to: '/feedback', label: 'Feedback', icon: 'feedback' },
   { to: '/settings', label: 'Settings', gear: true },
   { to: '/account', label: 'Account', icon: 'account' }
 ];
-const MORE_PREFIXES = ['/learning', '/gallery', '/feedback', '/settings', '/upload', '/account'];
+const MORE_PREFIXES = ['/learning', '/youtube', '/gallery', '/feedback', '/settings', '/upload', '/account'];
 
 const isCurrent = (entry, pathname) =>
   entry.match ? entry.match.some((prefix) => pathname.startsWith(prefix)) : pathname === entry.to;
@@ -268,7 +274,7 @@ const AppNav = () => {
       {showSubnav && (
         <div className="shell-subnav">
           <nav className="shell-subnav-inner" aria-label="Study tracks">
-            {STUDENT_LINKS.map((entry) => (
+            {STUDY_LINKS.map((entry) => (
               <Link
                 key={entry.to}
                 to={entry.to}

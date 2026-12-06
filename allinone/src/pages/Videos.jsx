@@ -5,11 +5,9 @@ import { useAuth } from '../AuthContext';
 import Spinner from '../components/Spinner';
 import VideoFormModal from '../components/VideoFormModal';
 import { Check, Clock, Cross, Plus } from '../components/ExamIcons.jsx';
-import { VIDEO_TOPICS, filterVideos, progressBadge, topicLabel } from '../utils/videos';
+import { filterVideos, progressBadge, topicLabel, topicOptions } from '../utils/videos';
 import { videoRequest } from '../utils/videosApi';
 import { isAdmin } from '../utils/roles';
-
-const TOPIC_TABS = [{ id: 'all', label: 'All' }, ...VIDEO_TOPICS];
 
 const PlayMark = () => (
   <svg width="32" height="32" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
@@ -46,7 +44,7 @@ const VideoCard = ({ video, canManage, confirming, busy, onEdit, onAskDelete, on
 
   return (
     <li className="videos-card">
-      <Link to={`/learning/videos/${video.id}`} className="videos-card-link">
+      <Link to={`/youtube/${video.id}`} className="videos-card-link">
         <span className="videos-thumb">
           {video.thumbnailUrl
             ? <img src={video.thumbnailUrl} alt="" loading="lazy" />
@@ -171,7 +169,11 @@ const Videos = () => {
     }
   };
 
-  const shown = filterVideos(load.videos, { topic, query });
+  const topics = topicOptions(load.videos);
+  const topicTabs = [{ id: 'all', label: 'All' }, ...topics];
+  // A topic disappears with its last video; fall back to All instead of an empty list.
+  const activeTopic = topicTabs.some((option) => option.id === topic) ? topic : 'all';
+  const shown = filterVideos(load.videos, { topic: activeTopic, query });
   const isReady = load.phase === 'ready';
   const hasVideos = load.videos.length > 0;
 
@@ -180,9 +182,8 @@ const Videos = () => {
       <div className="videos-content">
         <header className="videos-header">
           <div className="videos-heading">
-            <span className="as-label videos-eyebrow">Study</span>
-            <h1 className="as-display">Videos</h1>
-            <p className="videos-lead">Lessons from YouTube, watched right here.</p>
+            <h1 className="as-display">YouTube</h1>
+            <p className="videos-lead">Videos and playlists, watched right here.</p>
           </div>
           {canManage && isReady && (
             <button type="button" className="as-btn as-btn--primary" onClick={() => setForm({ video: null })}>
@@ -226,12 +227,12 @@ const Videos = () => {
                 onChange={(event) => setQuery(event.target.value)}
               />
               <div className="as-tabs videos-topics" role="group" aria-label="Topic">
-                {TOPIC_TABS.map((option) => (
+                {topicTabs.map((option) => (
                   <button
                     key={option.id}
                     type="button"
                     className="as-tab"
-                    aria-pressed={topic === option.id}
+                    aria-pressed={activeTopic === option.id}
                     onClick={() => setTopic(option.id)}
                   >
                     {option.label}
@@ -278,7 +279,9 @@ const Videos = () => {
         )}
       </div>
 
-      {form && <VideoFormModal video={form.video} onClose={() => setForm(null)} onSaved={handleSaved} />}
+      {form && (
+        <VideoFormModal video={form.video} topics={topics} onClose={() => setForm(null)} onSaved={handleSaved} />
+      )}
     </div>
   );
 };

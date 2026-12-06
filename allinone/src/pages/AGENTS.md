@@ -23,8 +23,8 @@ Route-level screens — each page has a matching `.jsx` file and (usually) a mat
 | `/learning/ai-103/practice` | `AI103Practice.jsx` | Student | AI-103 practice questions |
 | `/learning/ai-102` | `AI102.jsx` | Student | AI-102 study material |
 | `/learning/ai-102/practice` | `AI102Practice.jsx` | Student | AI-102 practice questions |
-| `/learning/videos` | `Videos.jsx` | Student | Video library: topic filter, title search, watched/resume badges; admins add, edit and delete here |
-| `/learning/videos/:videoId` | `VideoWatch.jsx` | Student | One video or playlist in YouTube's embedded player; saves the viewer's position |
+| `/youtube` | `Videos.jsx` | Student | YouTube library (its own nav section, not part of Study; old `/learning/videos` links redirect here): topic filter, title search, watched/resume badges; admins add, edit and delete here, picking an existing topic or typing a new one |
+| `/youtube/:videoId` | `VideoWatch.jsx` | Student | One video or playlist in YouTube's embedded player; saves the viewer's position |
 | `/learning/english` | `English.jsx` | Student | YBM TOEIC hub: volume tabs and per-test readiness |
 | `/learning/english/toeic/ybm/:volumeId` | `English.jsx` | Student | One volume's test list |
 | `/learning/english/toeic/ybm/:volumeId/test/:testNumber` | `YbmExam.jsx` | Student | Exam runner: booklet scans, timer, answer entry, scoring, saved attempts |

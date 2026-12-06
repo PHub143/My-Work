@@ -1,4 +1,4 @@
-import { HashRouter as Router, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route, useNavigate, useLocation, useParams, Navigate } from 'react-router-dom';
 import React, { Suspense, lazy, useEffect } from 'react';
 import AppNav from './components/AppNav';
 import Spinner from './components/Spinner';
@@ -56,6 +56,12 @@ const OAuthDetector = () => {
   return null;
 };
 
+/* The YouTube library used to live under Study; old links still land on the right page. */
+const LegacyVideoRedirect = () => {
+  const { videoId } = useParams();
+  return <Navigate to={`/youtube/${encodeURIComponent(videoId)}`} replace />;
+};
+
 /* Routes that own the full viewport: no navbar, no content padding. */
 const CHROMELESS = ['/login', '/bossin', '/oauth/callback'];
 
@@ -92,8 +98,6 @@ const AppShell = () => {
               <Route path='/learning/ai-103/practice' element={<AI103Practice />} />
               <Route path='/learning/ai-102' element={<AI102 />} />
               <Route path='/learning/ai-102/practice' element={<AI102Practice />} />
-              <Route path='/learning/videos' element={<Videos />} />
-              <Route path='/learning/videos/:videoId' element={<VideoWatch />} />
               <Route path='/learning/english' element={<English />} />
               <Route path='/learning/english/toeic/ybm/:volumeId' element={<English />} />
               <Route
@@ -105,7 +109,11 @@ const AppShell = () => {
                 path='/learning/english/toeic/hacker/:volumeId/test/:testNumber'
                 element={<HackerExam />}
               />
+              <Route path='/youtube' element={<Videos />} />
+              <Route path='/youtube/:videoId' element={<VideoWatch />} />
             </Route>
+            <Route path='/learning/videos' element={<Navigate to='/youtube' replace />} />
+            <Route path='/learning/videos/:videoId' element={<LegacyVideoRedirect />} />
             <Route path='/login' element={<Login />} />
             <Route path='/bossin' element={<Login />} />
             <Route path='/oauth/callback' element={<OAuthCallback />} />

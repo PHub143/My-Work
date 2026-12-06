@@ -1,6 +1,7 @@
 // Video library helpers shared by the list, the watch page and the player.
-// Keep the topic ids in sync with api/controllers/videoController.js.
 
+// Topics always on offer. Admins can add more; those are saved as plain text.
+// Keep the built-in ids in sync with api/utils/videoTopics.js.
 export const VIDEO_TOPICS = [
   { id: 'ai-103', label: 'AI-103' },
   { id: 'ai-102', label: 'AI-102' },
@@ -9,6 +10,7 @@ export const VIDEO_TOPICS = [
 ];
 
 export const MAX_VIDEO_TITLE_LENGTH = 200;
+export const MAX_VIDEO_TOPIC_LENGTH = 40;
 export const PROGRESS_SAVE_INTERVAL_MS = 15000;
 
 const WATCHED_RATIO = 0.9;
@@ -21,8 +23,33 @@ const EMBED_BASE = 'https://www.youtube-nocookie.com/embed';
 
 const TOPIC_LABELS = Object.fromEntries(VIDEO_TOPICS.map((topic) => [topic.id, topic.label]));
 
+// A topic an admin added is saved as its own display text.
 export function topicLabel(id) {
-  return TOPIC_LABELS[id] || 'Other';
+  return TOPIC_LABELS[id] || id || 'Other';
+}
+
+/** The built-in topics, then every other topic in use, A to Z. */
+export function topicOptions(videos) {
+  const custom = new Set();
+  videos.forEach((video) => {
+    if (video.topic && !TOPIC_LABELS[video.topic]) custom.add(video.topic);
+  });
+  const sorted = [...custom].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  return [...VIDEO_TOPICS, ...sorted.map((id) => ({ id, label: id }))];
+}
+
+/** Trims a typed topic and collapses runs of spaces, as the server does. */
+export function cleanTopicName(value) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/** The existing option a typed name points at, in any letter case, or null if it is new. */
+export function findTopicOption(options, name) {
+  const wanted = cleanTopicName(name).toLowerCase();
+  if (!wanted) return null;
+  return options.find(
+    (option) => option.id.toLowerCase() === wanted || option.label.toLowerCase() === wanted,
+  ) ?? null;
 }
 
 export function filterVideos(videos, { topic = 'all', query = '' } = {}) {

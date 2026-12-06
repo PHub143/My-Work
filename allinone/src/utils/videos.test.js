@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 
 import {
   VIDEO_TOPICS,
+  cleanTopicName,
   createProgressSaver,
   embedUrl,
   filterVideos,
+  findTopicOption,
   formatTime,
   playerErrorMessage,
   progressBadge,
@@ -14,6 +16,7 @@ import {
   resumeLabel,
   resumePoint,
   topicLabel,
+  topicOptions,
   watchUrl,
 } from './videos.js';
 
@@ -36,9 +39,38 @@ test('topic and search narrow the list together', () => {
   assert.deepEqual(filterVideos(LIBRARY, { query: 'azure', topic: 'english' }), []);
 });
 
-test('every topic has a label, unknown ones fall back to Other', () => {
+test('built-in topics have labels, added topics show as typed, empty falls back to Other', () => {
   VIDEO_TOPICS.forEach((topic) => assert.equal(topicLabel(topic.id), topic.label));
-  assert.equal(topicLabel('nope'), 'Other');
+  assert.equal(topicLabel('Music'), 'Music');
+  assert.equal(topicLabel(''), 'Other');
+  assert.equal(topicLabel(undefined), 'Other');
+});
+
+test('topic options list the built-in topics, then added ones A to Z without repeats', () => {
+  const videos = [
+    { topic: 'Music' },
+    { topic: 'cooking' },
+    { topic: 'english' },
+    { topic: 'Music' },
+    { topic: 'Art' },
+  ];
+
+  assert.deepEqual(topicOptions(videos).map((option) => option.id), [
+    'ai-103', 'ai-102', 'english', 'other', 'Art', 'cooking', 'Music',
+  ]);
+  assert.deepEqual(topicOptions([]), VIDEO_TOPICS);
+  assert.deepEqual(topicOptions(videos).at(-1), { id: 'Music', label: 'Music' });
+});
+
+test('a typed topic finds the one that exists, in any letter case', () => {
+  const options = topicOptions([{ topic: 'Music' }]);
+
+  assert.equal(cleanTopicName('  Live   music '), 'Live music');
+  assert.equal(findTopicOption(options, ' music ')?.id, 'Music');
+  assert.equal(findTopicOption(options, 'AI-103')?.id, 'ai-103');
+  assert.equal(findTopicOption(options, 'ai-103')?.id, 'ai-103');
+  assert.equal(findTopicOption(options, 'Cooking'), null);
+  assert.equal(findTopicOption(options, '   '), null);
 });
 
 test('a video embeds from the privacy-enhanced domain without autoplay', () => {

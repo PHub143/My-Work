@@ -61,7 +61,7 @@ const Watch = ({ videoId }) => {
   return (
     <div className="video-watch">
       <div className="video-watch-content">
-        <Link to="/learning/videos" className="video-watch-back">
+        <Link to="/youtube" className="video-watch-back">
           <ArrowLeft />
           All videos
         </Link>

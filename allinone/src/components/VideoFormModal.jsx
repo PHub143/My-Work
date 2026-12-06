@@ -2,19 +2,30 @@ import React, { useEffect, useRef, useState } from 'react';
 import './VideoFormModal.css';
 import { useAuth } from '../AuthContext';
 import { Cross } from './ExamIcons.jsx';
-import { MAX_VIDEO_TITLE_LENGTH, VIDEO_TOPICS } from '../utils/videos';
+import {
+  MAX_VIDEO_TITLE_LENGTH,
+  MAX_VIDEO_TOPIC_LENGTH,
+  cleanTopicName,
+  findTopicOption,
+} from '../utils/videos';
 import { videoRequest } from '../utils/videosApi';
 
 const TITLE_ID = 'video-form-title';
+// The select value that opens the "new topic" field. Real topics are never this.
+const NEW_TOPIC = '__new__';
 
-/** Admin dialog: add a YouTube link, or edit a library entry when `video` is given. */
-const VideoFormModal = ({ video, onClose, onSaved }) => {
+/**
+ * Admin dialog: add a YouTube link, or edit a library entry when `video` is given.
+ * `topics` are the topics in use, as { id, label }; the admin picks one or types a new one.
+ */
+const VideoFormModal = ({ video, topics, onClose, onSaved }) => {
   const { token } = useAuth();
   const isEdit = Boolean(video);
   const dialogRef = useRef(null);
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState(video?.title ?? '');
   const [topic, setTopic] = useState(video?.topic ?? 'other');
+  const [newTopic, setNewTopic] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
@@ -30,7 +41,12 @@ const VideoFormModal = ({ video, onClose, onSaved }) => {
     };
   }, []);
 
-  const canSubmit = !saving && (isEdit ? title.trim() !== '' : url.trim() !== '');
+  const isNewTopic = topic === NEW_TOPIC;
+  const typedTopic = cleanTopicName(newTopic);
+  // A new name that matches a topic already in use joins that topic.
+  const sameTopic = isNewTopic ? findTopicOption(topics, typedTopic) : null;
+  const topicReady = !isNewTopic || typedTopic !== '';
+  const canSubmit = !saving && topicReady && (isEdit ? title.trim() !== '' : url.trim() !== '');
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -39,9 +55,10 @@ const VideoFormModal = ({ video, onClose, onSaved }) => {
     setError(null);
 
     const typedTitle = title.trim();
+    const chosenTopic = isNewTopic ? (sameTopic?.id ?? typedTopic) : topic;
     const body = isEdit
-      ? { title: typedTitle, topic }
-      : { url: url.trim(), topic, ...(typedTitle ? { title: typedTitle } : {}) };
+      ? { title: typedTitle, topic: chosenTopic }
+      : { url: url.trim(), topic: chosenTopic, ...(typedTitle ? { title: typedTitle } : {}) };
 
     try {
       const data = await videoRequest(token, isEdit ? `/${video.id}` : '', {
@@ -103,11 +120,31 @@ const VideoFormModal = ({ video, onClose, onSaved }) => {
         <label className="as-field">
           <span className="as-field__label">Topic</span>
           <select className="as-field__input" value={topic} onChange={(event) => setTopic(event.target.value)}>
-            {VIDEO_TOPICS.map((option) => (
+            {topics.map((option) => (
               <option key={option.id} value={option.id}>{option.label}</option>
             ))}
+            <option value={NEW_TOPIC}>New topic…</option>
           </select>
         </label>
+
+        {isNewTopic && (
+          <label className="as-field">
+            <span className="as-field__label">New topic name</span>
+            <input
+              className="as-field__input"
+              type="text"
+              autoComplete="off"
+              autoFocus
+              maxLength={MAX_VIDEO_TOPIC_LENGTH}
+              placeholder="For example, Music"
+              value={newTopic}
+              onChange={(event) => setNewTopic(event.target.value)}
+            />
+            {sameTopic && (
+              <span className="video-form-hint">“{sameTopic.label}” already exists. This video will use it.</span>
+            )}
+          </label>
+        )}
 
         {error && (
           <div className="as-alert as-alert--error" role="alert">
