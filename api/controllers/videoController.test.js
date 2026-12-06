@@ -22,6 +22,7 @@ function loadController({ service = {}, lookup = FOUND } = {}) {
   delete require.cache[controllerPath];
   stub(servicePath, {
     findByYouTubeId: async () => null,
+    listTopics: async () => [],
     createVideo: async (data) => {
       calls.push(['createVideo', data]);
       return { id: 'v1', ...data, progress: null };
@@ -66,6 +67,26 @@ test('adding a link stores the id with YouTube title, channel and thumbnail', as
   });
 });
 
+test('a new topic is saved as typed, with spaces tidied', async () => {
+  const { controller, calls } = loadController();
+  const res = await run(controller.createVideoHandler, { body: { url: LINK, topic: '  Cooking   tips ' } });
+
+  assert.equal(res.statusCode, 201);
+  assert.equal(calls[1][1].topic, 'Cooking tips');
+});
+
+test('a typed topic reuses the spelling already in the library', async () => {
+  const service = { listTopics: async () => ['Music', 'Cooking tips'] };
+
+  for (const [typed, saved] of [['music', 'Music'], ['COOKING TIPS', 'Cooking tips'], ['ai-103', 'ai-103'], ['AI-103', 'ai-103'], ['OTHER', 'other']]) {
+    const { controller, calls } = loadController({ service });
+    const res = await run(controller.createVideoHandler, { body: { url: LINK, topic: typed } });
+
+    assert.equal(res.statusCode, 201, typed);
+    assert.equal(calls[1][1].topic, saved, typed);
+  }
+});
+
 test('a typed title wins over the YouTube one', async () => {
   const { controller } = loadController();
   const res = await run(controller.createVideoHandler, { body: { url: LINK, title: '  Mine ' } });
@@ -79,7 +100,11 @@ test('bad input is refused before anything is looked up or saved', async () => {
     undefined,
     {},
     { url: 'https://vimeo.com/1' },
-    { url: LINK, topic: 'cooking' },
+    { url: LINK, topic: 'x'.repeat(41) },
+    { url: LINK, topic: '   ' },
+    { url: LINK, topic: 'a\0b' },
+    { url: LINK, topic: 7 },
+    { url: LINK, topic: null },
     { url: LINK, title: 'x'.repeat(201) },
     { url: LINK, title: '   ' },
     { url: LINK, title: 7 },
@@ -123,7 +148,10 @@ test('when YouTube is unreachable a title is required, and then saving works', a
 test('editing accepts only title and topic', async () => {
   const updates = [];
   const { controller } = loadController({
-    service: { updateVideo: async (id, data) => { updates.push({ id, data }); return { id, ...data }; } },
+    service: {
+      listTopics: async () => ['Music'],
+      updateVideo: async (id, data) => { updates.push({ id, data }); return { id, ...data }; },
+    },
   });
 
   const ok = await run(controller.updateVideoHandler, {
@@ -133,7 +161,11 @@ test('editing accepts only title and topic', async () => {
   assert.equal(ok.statusCode, 200);
   assert.deepEqual(updates[0], { id: 'v1', data: { title: 'New', topic: 'ai-102' } });
 
-  for (const body of [{}, { title: '' }, { topic: 'nope' }]) {
+  const custom = await run(controller.updateVideoHandler, { params: { id: 'v2' }, body: { topic: ' music ' } });
+  assert.equal(custom.statusCode, 200);
+  assert.deepEqual(updates[1], { id: 'v2', data: { topic: 'Music' } });
+
+  for (const body of [{}, { title: '' }, { topic: '' }, { topic: 'x'.repeat(41) }, { topic: null }, { topic: 3 }]) {
     const res = await run(controller.updateVideoHandler, { params: { id: 'v1' }, body });
     assert.equal(res.statusCode, 400, JSON.stringify(body));
   }

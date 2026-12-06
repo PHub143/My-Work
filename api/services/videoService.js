@@ -45,6 +45,12 @@ async function getVideo(id, userId) {
   return normalizeVideo(row);
 }
 
+// Every topic in use, so a typed topic can reuse the spelling already saved.
+async function listTopics() {
+  const rows = await prisma.video.findMany({ distinct: ['topic'], select: { topic: true } });
+  return rows.map((row) => row.topic);
+}
+
 async function findByYouTubeId(kind, youtubeId) {
   return prisma.video.findUnique({
     where: { kind_youtubeId: { kind, youtubeId } },
@@ -83,6 +89,7 @@ async function saveProgress(userId, videoId, data) {
 module.exports = {
   listVideos,
   getVideo,
+  listTopics,
   findByYouTubeId,
   createVideo,
   updateVideo,

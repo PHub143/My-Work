@@ -104,7 +104,7 @@ model Video {
   title        String
   authorName   String?
   thumbnailUrl String?
-  topic        String          @default("other") // ai-103 | ai-102 | english | other
+  topic        String          @default("other") // free text; built-in ids: ai-103 | ai-102 | english | other
   progress     VideoProgress[]
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt

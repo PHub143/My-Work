@@ -1,16 +1,15 @@
 const videoService = require('../services/videoService');
 const youtubeService = require('../services/youtubeService');
 const { parseYouTubeUrl } = require('../utils/youtube');
+const { TOPIC_MAX, cleanTopic, matchTopic } = require('../utils/videoTopics');
 
-// Keep the topic ids in sync with allinone/src/utils/videos.js.
-const VALID_TOPICS = new Set(['ai-103', 'ai-102', 'english', 'other']);
 const TITLE_MAX = 200;
 const SECONDS_MAX = 7 * 24 * 60 * 60;
 const PLAYLIST_INDEX_MAX = 5000;
 
 const MESSAGES = {
   badLink: 'Paste a YouTube video or playlist link.',
-  badTopic: 'topic must be one of ai-103, ai-102, english, or other.',
+  badTopic: `topic must be 1 to ${TOPIC_MAX} characters.`,
   badTitle: `title must be 1 to ${TITLE_MAX} characters.`,
   duplicate: 'That video is already in the library.',
   refused: 'YouTube will not let this be shown here. It may be private, removed, or have embedding turned off.',
@@ -56,10 +55,14 @@ async function createVideoHandler(req, res, next) {
 
     const parsed = parseYouTubeUrl(url);
     if (!parsed) return fail(res, 400, MESSAGES.badLink);
-    if (!VALID_TOPICS.has(topic)) return fail(res, 400, MESSAGES.badTopic);
+
+    const cleanedTopic = cleanTopic(topic);
+    if (!cleanedTopic) return fail(res, 400, MESSAGES.badTopic);
 
     const hasTitle = title !== undefined && title !== null && title !== '';
     if (hasTitle && !isValidTitle(title)) return fail(res, 400, MESSAGES.badTitle);
+
+    const savedTopic = matchTopic(cleanedTopic, await videoService.listTopics());
 
     if (await videoService.findByYouTubeId(parsed.kind, parsed.youtubeId)) {
       return fail(res, 409, MESSAGES.duplicate);
@@ -72,7 +75,7 @@ async function createVideoHandler(req, res, next) {
     const video = await videoService.createVideo(
       {
         ...parsed,
-        topic,
+        topic: savedTopic,
         title: (hasTitle ? title : found.title).trim().slice(0, TITLE_MAX),
         authorName: found.authorName ?? null,
         thumbnailUrl: found.thumbnailUrl ?? youtubeService.fallbackThumbnail(parsed),
@@ -100,8 +103,9 @@ async function updateVideoHandler(req, res, next) {
       data.title = body.title.trim();
     }
     if (body.topic !== undefined) {
-      if (!VALID_TOPICS.has(body.topic)) return fail(res, 400, MESSAGES.badTopic);
-      data.topic = body.topic;
+      const cleanedTopic = cleanTopic(body.topic);
+      if (!cleanedTopic) return fail(res, 400, MESSAGES.badTopic);
+      data.topic = matchTopic(cleanedTopic, await videoService.listTopics());
     }
     if (Object.keys(data).length === 0) return fail(res, 400, 'No supported fields to update.');
 
