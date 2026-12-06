@@ -10,7 +10,7 @@ import './AppNav.css';
  * The app shell navigation, one component with three layouts:
  *  - wide screens: a top bar (wordmark, section links, actions, account badge)
  *  - phones: an app bar on top and a bottom tab bar
- *  - admins inside /learning also get the Home / AI / English tracks as a sub-nav
+ *  - admins inside /learning also get the Home / AI / English / Videos tracks as a sub-nav
  * Students see the study tracks as their main links; admins see the admin sections.
  */
 
@@ -43,6 +43,12 @@ const ICONS = {
     <>
       <path d="M4 3.5h8a2 2 0 0 1 2 2v11H6a2 2 0 0 1-2-2z" />
       <path d="M4 14.5a2 2 0 0 1 2-2h8" />
+    </>
+  ),
+  videos: (
+    <>
+      <rect x="2.5" y="4.5" width="15" height="11" rx="1.5" />
+      <path d="M8.5 7.5l4 2.5-4 2.5z" />
     </>
   ),
   account: (
@@ -103,7 +109,8 @@ const GEAR = (
 const STUDENT_LINKS = [
   { to: '/learning/home', label: 'Home', icon: 'home' },
   { to: '/learning/ai-103', label: 'AI', icon: 'ai', match: ['/learning/ai-103', '/learning/ai-102'] },
-  { to: '/learning/english', label: 'English', icon: 'english', match: ['/learning/english'] }
+  { to: '/learning/english', label: 'English', icon: 'english', match: ['/learning/english'] },
+  { to: '/learning/videos', label: 'Videos', icon: 'videos', match: ['/learning/videos'] }
 ];
 
 const ADMIN_LINKS = [
