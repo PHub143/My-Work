@@ -4,6 +4,7 @@ const path = require('node:path');
 
 const servicePath = path.resolve(__dirname, '../services/videoService.js');
 const youtubePath = path.resolve(__dirname, '../services/youtubeService.js');
+const userPath = path.resolve(__dirname, '../services/userService.js');
 const controllerPath = path.resolve(__dirname, './videoController.js');
 
 function stub(modulePath, exports) {
@@ -17,15 +18,22 @@ const FOUND = {
   thumbnailUrl: 'https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg',
 };
 
-function loadController({ service = {}, lookup = FOUND } = {}) {
+const STUDENT = { id: 'student-1', roles: ['STUDENT'] };
+const ADMIN = { id: 'admin-1', roles: ['ADMIN'] };
+const OWN = { id: 'v1', isShared: false };
+const SHARED = { id: 'v1', isShared: true };
+
+function loadController({ service = {}, lookup = FOUND, storedUser = ADMIN } = {}) {
   const calls = [];
   delete require.cache[controllerPath];
+  stub(userPath, { findUserById: async () => storedUser });
   stub(servicePath, {
+    getVideo: async () => OWN,
     findByYouTubeId: async () => null,
     listTopics: async () => [],
-    createVideo: async (data) => {
-      calls.push(['createVideo', data]);
-      return { id: 'v1', ...data, progress: null };
+    createVideo: async (data, userId, shared) => {
+      calls.push(['createVideo', data, userId, shared]);
+      return { id: 'v1', ...data, isShared: shared, progress: null };
     },
     ...service,
   });
@@ -39,7 +47,7 @@ function loadController({ service = {}, lookup = FOUND } = {}) {
   return { controller: require('./videoController'), calls };
 }
 
-async function run(handler, { body, params = {}, user = { id: 'student-1' } } = {}) {
+async function run(handler, { body, params = {}, user = STUDENT } = {}) {
   const res = {
     statusCode: 200,
     body: null,
@@ -75,16 +83,20 @@ test('a new topic is saved as typed, with spaces tidied', async () => {
   assert.equal(calls[1][1].topic, 'Cooking tips');
 });
 
-test('a typed topic reuses the spelling already in the library', async () => {
-  const service = { listTopics: async () => ['Music', 'Cooking tips'] };
+test('a typed topic reuses the spelling already in the list it goes to', async () => {
+  const asked = [];
+  const service = {
+    listTopics: async (userId, shared) => { asked.push([userId, shared]); return ['Music', 'Cooking tips']; },
+  };
 
-  for (const [typed, saved] of [['music', 'Music'], ['COOKING TIPS', 'Cooking tips'], ['ai-103', 'ai-103'], ['AI-103', 'ai-103'], ['OTHER', 'other']]) {
+  for (const [typed, saved] of [['music', 'Music'], ['COOKING TIPS', 'Cooking tips'], ['OTHER', null], ['', null], [null, null]]) {
     const { controller, calls } = loadController({ service });
     const res = await run(controller.createVideoHandler, { body: { url: LINK, topic: typed } });
 
     assert.equal(res.statusCode, 201, typed);
     assert.equal(calls[1][1].topic, saved, typed);
   }
+  assert.deepEqual(asked.at(-1), ['student-1', false]);
 });
 
 test('a typed title wins over the YouTube one', async () => {
@@ -92,7 +104,7 @@ test('a typed title wins over the YouTube one', async () => {
   const res = await run(controller.createVideoHandler, { body: { url: LINK, title: '  Mine ' } });
 
   assert.equal(res.body.video.title, 'Mine');
-  assert.equal(res.body.video.topic, 'other');
+  assert.equal(res.body.video.topic, null);
 });
 
 test('bad input is refused before anything is looked up or saved', async () => {
@@ -101,10 +113,8 @@ test('bad input is refused before anything is looked up or saved', async () => {
     {},
     { url: 'https://vimeo.com/1' },
     { url: LINK, topic: 'x'.repeat(41) },
-    { url: LINK, topic: '   ' },
     { url: LINK, topic: 'a\0b' },
     { url: LINK, topic: 7 },
-    { url: LINK, topic: null },
     { url: LINK, title: 'x'.repeat(201) },
     { url: LINK, title: '   ' },
     { url: LINK, title: 7 },
@@ -161,11 +171,15 @@ test('editing accepts only title and topic', async () => {
   assert.equal(ok.statusCode, 200);
   assert.deepEqual(updates[0], { id: 'v1', data: { title: 'New', topic: 'ai-102' } });
 
+  const cleared = await run(controller.updateVideoHandler, { params: { id: 'v3' }, body: { topic: null } });
+  assert.equal(cleared.statusCode, 200);
+  assert.deepEqual(updates.pop(), { id: 'v3', data: { topic: null } });
+
   const custom = await run(controller.updateVideoHandler, { params: { id: 'v2' }, body: { topic: ' music ' } });
   assert.equal(custom.statusCode, 200);
   assert.deepEqual(updates[1], { id: 'v2', data: { topic: 'Music' } });
 
-  for (const body of [{}, { title: '' }, { topic: '' }, { topic: 'x'.repeat(41) }, { topic: null }, { topic: 3 }]) {
+  for (const body of [{}, { title: '' }, { topic: 'x'.repeat(41) }, { topic: 3 }]) {
     const res = await run(controller.updateVideoHandler, { params: { id: 'v1' }, body });
     assert.equal(res.statusCode, 400, JSON.stringify(body));
   }
@@ -247,4 +261,68 @@ test('bad progress is refused, and a deleted video answers 404', async () => {
 
   const gone = await run(controller.saveProgressHandler, { params, body: { positionSeconds: 1 } });
   assert.equal(gone.statusCode, 404);
+});
+
+test('a link goes to the caller\'s own list unless an admin shares it', async () => {
+  const own = loadController();
+  await run(own.controller.createVideoHandler, { body: { url: LINK } });
+  assert.deepEqual(own.calls[1].slice(2), ['student-1', false]);
+
+  const shared = loadController();
+  const res = await run(shared.controller.createVideoHandler, { body: { url: LINK, shared: true }, user: ADMIN });
+  assert.equal(res.statusCode, 201);
+  assert.deepEqual(shared.calls[1].slice(2), ['admin-1', true]);
+});
+
+test('only an admin, still one in the database, can add to the shared library', async () => {
+  const body = { url: LINK, shared: true };
+  const student = loadController();
+  const demoted = loadController({ storedUser: STUDENT });
+
+  for (const [{ controller, calls }, user] of [[student, STUDENT], [demoted, ADMIN]]) {
+    const res = await run(controller.createVideoHandler, { body, user });
+    assert.equal(res.statusCode, 403);
+    assert.deepEqual(calls, []);
+  }
+
+  const bad = loadController();
+  const res = await run(bad.controller.createVideoHandler, { body: { url: LINK, shared: 'yes' }, user: ADMIN });
+  assert.equal(res.statusCode, 400);
+  assert.deepEqual(bad.calls, []);
+});
+
+test('users change their own videos; only admins change shared ones', async () => {
+  const cases = [
+    { video: OWN, user: STUDENT, status: 200 },
+    { video: SHARED, user: STUDENT, status: 403 },
+    { video: SHARED, user: ADMIN, status: 200 },
+    // Someone else's video is not visible at all, even to an admin.
+    { video: null, user: ADMIN, status: 404 },
+  ];
+  for (const { video, user, status } of cases) {
+    const writes = [];
+    const { controller } = loadController({
+      service: {
+        getVideo: async () => video,
+        updateVideo: async () => { writes.push('update'); return video; },
+        deleteVideo: async () => { writes.push('delete'); },
+      },
+    });
+    const params = { id: 'v1' };
+
+    const edited = await run(controller.updateVideoHandler, { params, user, body: { title: 'New' } });
+    const deleted = await run(controller.deleteVideoHandler, { params, user });
+
+    assert.equal(edited.statusCode, status);
+    assert.equal(deleted.statusCode, status);
+    assert.deepEqual(writes, status === 200 ? ['update', 'delete'] : []);
+  }
+});
+
+test('progress cannot be saved on a video the caller cannot see', async () => {
+  const { controller } = loadController({
+    service: { getVideo: async () => null, saveProgress: async () => assert.fail('saved') },
+  });
+  const res = await run(controller.saveProgressHandler, { params: { id: 'v1' }, body: { positionSeconds: 1 } });
+  assert.equal(res.statusCode, 404);
 });

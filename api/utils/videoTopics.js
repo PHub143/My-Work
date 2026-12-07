@@ -1,29 +1,33 @@
-// Video topics are free text: four built-in ones, plus any an admin adds.
-// Keep the built-in ids in sync with allinone/src/utils/videos.js.
-const BUILT_IN_TOPICS = [
-  { id: 'ai-103', label: 'AI-103' },
-  { id: 'ai-102', label: 'AI-102' },
-  { id: 'english', label: 'English' },
-  { id: 'other', label: 'Other' },
-];
-
+// Video topics are free text, kept per list. A video may have none (null).
 const TOPIC_MAX = 40;
 
-// Trims the value and collapses runs of spaces. Returns null when it cannot be a topic.
+// "Other" is what the form shows for no topic, and "All" is the filter's own name.
+const NO_TOPIC = new Set(['', 'other', 'all']);
+
+// The former built-in topics were saved as these ids. Rows are not rewritten.
+const LEGACY_TOPICS = { 'ai-103': 'AI-103', 'ai-102': 'AI-102', english: 'English', other: null };
+
+// Trims the value and collapses runs of spaces. Returns null for no topic, and
+// undefined when the value cannot be a topic.
 function cleanTopic(value) {
-  if (typeof value !== 'string' || value.includes('\0')) return null;
+  if (value === null) return null;
+  if (typeof value !== 'string' || value.includes('\0')) return undefined;
   const clean = value.replace(/\s+/g, ' ').trim();
-  return clean !== '' && clean.length <= TOPIC_MAX ? clean : null;
+  if (clean.length > TOPIC_MAX) return undefined;
+  return NO_TOPIC.has(clean.toLowerCase()) ? null : clean;
 }
 
-// Reuses the spelling already in the library, so "music" and "Music" stay one topic.
+// How a saved value reads now.
+function readTopic(saved) {
+  if (saved === null) return null;
+  return Object.hasOwn(LEGACY_TOPICS, saved) ? LEGACY_TOPICS[saved] : saved;
+}
+
+// Reuses the spelling already in the list, so "music" and "Music" stay one topic.
 function matchTopic(clean, existing = []) {
+  if (clean === null) return null;
   const wanted = clean.toLowerCase();
-  const builtIn = BUILT_IN_TOPICS.find(
-    (topic) => topic.id === wanted || topic.label.toLowerCase() === wanted,
-  );
-  if (builtIn) return builtIn.id;
   return existing.find((topic) => topic.toLowerCase() === wanted) ?? clean;
 }
 
-module.exports = { BUILT_IN_TOPICS, TOPIC_MAX, cleanTopic, matchTopic };
+module.exports = { TOPIC_MAX, cleanTopic, readTopic, matchTopic };

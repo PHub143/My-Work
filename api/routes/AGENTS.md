@@ -14,7 +14,7 @@ URL declarations and middleware chains. Keep the route/controller/service layeri
 | `learningRoutes.js` | Learning-result persistence (`POST`/`GET /learning/results`), auth-gated |
 | `feedbackRoutes.js` | User feedback: `POST /feedback` + `POST /feedback/attachments` (any signed-in user); `GET /feedback`, `GET /feedback/:id/attachments/:driveFileId`, `PATCH /feedback/:id`, `DELETE /feedback/:id` (admin) |
 | `mailRoutes.js` | Admin-only Inbox API mounted at `/mail`: accounts CRUD/default/disconnect, OAuth url + callback, folders, threads, messages, attachments, drafts, send, bulk actions. `authenticateToken, isAdmin` applied once via `router.use` at the top; errors are `{ message, code }` |
-| `videoRoutes.js` | Video library at `/videos`: `GET /`, `GET /:id`, `PUT /:id/progress` (any signed-in user); `POST /`, `PATCH /:id`, `DELETE /:id` (admin) |
+| `videoRoutes.js` | Videos at `/videos`: `GET /`, `GET /:id`, `PUT /:id/progress`, `POST /`, `PATCH /:id`, `DELETE /:id` (any signed-in user; the controller lets only admins change the shared library) |
 | `ybmAssetRoutes.js` | Public `GET /ybm/:testId/:filename` — streams a YBM booklet page/audio file from Drive; see `.claude/rules/architecture.md` "YBM asset pipeline" |
 
 ## API And Auth Conventions

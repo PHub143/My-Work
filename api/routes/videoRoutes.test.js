@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { authenticateToken, isAdmin } = require('../middleware/authMiddleware');
+const { authenticateToken } = require('../middleware/authMiddleware');
 const router = require('./videoRoutes');
 
 const routes = router.stack
@@ -19,14 +19,8 @@ test('exposes exactly the planned endpoints', () => {
   ]);
 });
 
-test('watching and progress need a signed-in user', () => {
-  ['GET /', 'GET /:id', 'PUT /:id/progress'].forEach((id) => {
+test('every endpoint needs a signed-in user; the controller decides who may change what', () => {
+  routes.forEach(({ id }) => {
     assert.deepStrictEqual(guardsOf(id), [authenticateToken], id);
-  });
-});
-
-test('adding, editing and deleting need an admin', () => {
-  ['POST /', 'PATCH /:id', 'DELETE /:id'].forEach((id) => {
-    assert.deepStrictEqual(guardsOf(id), [authenticateToken, isAdmin], id);
   });
 });

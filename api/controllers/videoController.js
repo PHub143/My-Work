@@ -1,5 +1,7 @@
 const videoService = require('../services/videoService');
 const youtubeService = require('../services/youtubeService');
+const userService = require('../services/userService');
+const { isAdminUser } = require('../utils/roles');
 const { parseYouTubeUrl } = require('../utils/youtube');
 const { TOPIC_MAX, cleanTopic, matchTopic } = require('../utils/videoTopics');
 
@@ -9,9 +11,12 @@ const PLAYLIST_INDEX_MAX = 5000;
 
 const MESSAGES = {
   badLink: 'Paste a YouTube video or playlist link.',
-  badTopic: `topic must be 1 to ${TOPIC_MAX} characters.`,
+  badTopic: `topic must be text of up to ${TOPIC_MAX} characters, or null.`,
   badTitle: `title must be 1 to ${TITLE_MAX} characters.`,
   duplicate: 'That video is already in the library.',
+  duplicateOwn: 'That video is already in your list.',
+  badShared: 'shared must be true or false.',
+  sharedAdminOnly: 'Only an administrator can change the shared library.',
   refused: 'YouTube will not let this be shown here. It may be private, removed, or have embedding turned off.',
   unreachable: 'Could not reach YouTube to read the title. Type a title and save again.',
   notFound: 'Video not found.',
@@ -27,6 +32,29 @@ const isValidTitle = (value) =>
 const isWholeNumber = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
 
 const fail = (res, status, message) => res.status(status).json({ message });
+
+// Like the isAdmin middleware: the token and the database must both agree.
+async function callerIsAdmin(req) {
+  if (!isAdminUser(req.user)) return false;
+  return isAdminUser(await userService.findUserById(req.user.id));
+}
+
+/**
+ * Returns the video if the caller may change it: their own, or a shared one if
+ * they are an admin. Otherwise answers 404 or 403 and returns null.
+ */
+async function findChangeable(req, res) {
+  const video = await videoService.getVideo(req.params.id, req.user.id);
+  if (!video) {
+    fail(res, 404, MESSAGES.notFound);
+    return null;
+  }
+  if (video.isShared && !(await callerIsAdmin(req))) {
+    fail(res, 403, MESSAGES.sharedAdminOnly);
+    return null;
+  }
+  return video;
+}
 
 async function listVideosHandler(req, res, next) {
   try {
@@ -50,22 +78,34 @@ async function getVideoHandler(req, res, next) {
 }
 
 async function createVideoHandler(req, res, next) {
+  // Which list the link is going to; the caller's own unless they ask otherwise.
+  const shared = req.body?.shared === true;
+  const duplicate = shared ? MESSAGES.duplicate : MESSAGES.duplicateOwn;
+
   try {
-    const { url, topic = 'other', title } = req.body || {};
+    const { url, topic = null, title, shared: sharedInput } = req.body || {};
 
     const parsed = parseYouTubeUrl(url);
     if (!parsed) return fail(res, 400, MESSAGES.badLink);
 
     const cleanedTopic = cleanTopic(topic);
-    if (!cleanedTopic) return fail(res, 400, MESSAGES.badTopic);
+    if (cleanedTopic === undefined) return fail(res, 400, MESSAGES.badTopic);
 
     const hasTitle = title !== undefined && title !== null && title !== '';
     if (hasTitle && !isValidTitle(title)) return fail(res, 400, MESSAGES.badTitle);
 
-    const savedTopic = matchTopic(cleanedTopic, await videoService.listTopics());
+    if (sharedInput !== undefined && typeof sharedInput !== 'boolean') {
+      return fail(res, 400, MESSAGES.badShared);
+    }
+    if (shared && !(await callerIsAdmin(req))) return fail(res, 403, MESSAGES.sharedAdminOnly);
 
-    if (await videoService.findByYouTubeId(parsed.kind, parsed.youtubeId)) {
-      return fail(res, 409, MESSAGES.duplicate);
+    const savedTopic = matchTopic(
+      cleanedTopic,
+      await videoService.listTopics(req.user.id, shared),
+    );
+
+    if (await videoService.findByYouTubeId(parsed, req.user.id, shared)) {
+      return fail(res, 409, duplicate);
     }
 
     const found = await youtubeService.lookupVideo(parsed);
@@ -81,12 +121,13 @@ async function createVideoHandler(req, res, next) {
         thumbnailUrl: found.thumbnailUrl ?? youtubeService.fallbackThumbnail(parsed),
       },
       req.user.id,
+      shared,
     );
 
     return res.status(201).json({ video });
   } catch (error) {
-    // Two admins adding the same link at once: the unique index catches it.
-    if (error.code === 'P2002') return fail(res, 409, MESSAGES.duplicate);
+    // The same link added twice at once: the unique index catches it.
+    if (error.code === 'P2002') return fail(res, 409, duplicate);
     return next(error);
   }
 }
@@ -102,12 +143,19 @@ async function updateVideoHandler(req, res, next) {
       if (!isValidTitle(body.title)) return fail(res, 400, MESSAGES.badTitle);
       data.title = body.title.trim();
     }
-    if (body.topic !== undefined) {
-      const cleanedTopic = cleanTopic(body.topic);
-      if (!cleanedTopic) return fail(res, 400, MESSAGES.badTopic);
-      data.topic = matchTopic(cleanedTopic, await videoService.listTopics());
+    const hasTopic = body.topic !== undefined;
+    const cleanedTopic = hasTopic ? cleanTopic(body.topic) : null;
+    if (cleanedTopic === undefined) return fail(res, 400, MESSAGES.badTopic);
+    if (!hasTopic && data.title === undefined) return fail(res, 400, 'No supported fields to update.');
+
+    const current = await findChangeable(req, res);
+    if (!current) return undefined;
+    if (hasTopic) {
+      data.topic = matchTopic(
+        cleanedTopic,
+        await videoService.listTopics(req.user.id, current.isShared),
+      );
     }
-    if (Object.keys(data).length === 0) return fail(res, 400, 'No supported fields to update.');
 
     const video = await videoService.updateVideo(req.params.id, data, req.user.id);
     return res.status(200).json({ video });
@@ -120,6 +168,8 @@ async function updateVideoHandler(req, res, next) {
 async function deleteVideoHandler(req, res, next) {
   try {
     if (hasNul(req.params.id)) return fail(res, 404, MESSAGES.notFound);
+
+    if (!(await findChangeable(req, res))) return undefined;
 
     await videoService.deleteVideo(req.params.id);
     return res.status(200).json({ message: 'Video deleted successfully.' });
@@ -163,6 +213,10 @@ async function saveProgressHandler(req, res, next) {
 
     const progress = readProgress(req.body);
     if (progress.error) return fail(res, 400, progress.error);
+
+    if (!(await videoService.getVideo(req.params.id, req.user.id))) {
+      return fail(res, 404, MESSAGES.notFound);
+    }
 
     const saved = await videoService.saveProgress(req.user.id, req.params.id, progress.value);
     return res.status(200).json({ progress: saved });

@@ -42,6 +42,7 @@ model User {
   practiceResults PracticeResult[]
   feedback  Feedback[]
   videoProgress VideoProgress[]
+  videos    Video[]
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
   lastLoginAt DateTime?
@@ -95,8 +96,9 @@ model Feedback {
   @@index([status, createdAt])
 }
 
-// Video library: YouTube links admins add for study. YouTube hosts and streams
-// the video; only its id and a little display metadata are stored here.
+// YouTube links. A video with no owner is in the shared library, which admins
+// curate and everyone sees; otherwise it is private to its owner. YouTube hosts
+// and streams the video; only its id and a little display metadata are stored here.
 model Video {
   id           String          @id @default(cuid())
   kind         String // video | playlist
@@ -104,12 +106,18 @@ model Video {
   title        String
   authorName   String?
   thumbnailUrl String?
-  topic        String          @default("other") // free text; built-in ids: ai-103 | ai-102 | english | other
+  topic        String?         // free text, kept per list; null when none
+  ownerId      String?
+  // "shared", or the owner's id. A unique index treats every NULL owner as
+  // different, so duplicates are caught on this column instead.
+  listKey      String          @default("shared")
+  owner        User?           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   progress     VideoProgress[]
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
-  @@unique([kind, youtubeId])
+  @@unique([listKey, kind, youtubeId])
+  @@index([ownerId])
   @@index([createdAt])
 }
 
