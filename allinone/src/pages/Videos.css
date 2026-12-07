@@ -1,4 +1,4 @@
-/* YouTube (/youtube): the video library.
+/* YouTube (/youtube): the shared library and the viewer's own videos.
    Colours come from the theme variables in styles/tokens.css. */
 
 .videos-content {
@@ -27,6 +27,10 @@
 .videos-lead {
   margin-top: var(--space-2);
   color: var(--ink-muted);
+}
+
+.videos-lists .as-tab {
+  font-weight: 500;
 }
 
 .videos-toolbar {
@@ -60,7 +64,7 @@
   text-align: center;
 }
 
-/* ── cards: the thumbnail and copy are one link; admin actions sit below ── */
+/* ── cards: the thumbnail and copy are one link; edit and delete sit below ── */
 
 .videos-grid {
   display: grid;
@@ -178,7 +182,7 @@
   color: var(--correct);
 }
 
-.videos-card-admin {
+.videos-card-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -251,7 +255,7 @@
     max-width: none;
   }
 
-  /* Tabs grow to share the row; the small padding lets all five fit at 320px. */
+  /* Tabs grow to share the row; the small padding fits more of them at 320px. */
   .videos-topics .as-tab {
     flex: 1 0 auto;
     padding: 0 var(--space-1);

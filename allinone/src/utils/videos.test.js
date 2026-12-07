@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  VIDEO_TOPICS,
   cleanTopicName,
   createProgressSaver,
   embedUrl,
@@ -15,8 +14,9 @@ import {
   reachablePoint,
   resumeLabel,
   resumePoint,
-  topicLabel,
   topicOptions,
+  videoListId,
+  videosInList,
   watchUrl,
 } from './videos.js';
 
@@ -39,27 +39,19 @@ test('topic and search narrow the list together', () => {
   assert.deepEqual(filterVideos(LIBRARY, { query: 'azure', topic: 'english' }), []);
 });
 
-test('built-in topics have labels, added topics show as typed, empty falls back to Other', () => {
-  VIDEO_TOPICS.forEach((topic) => assert.equal(topicLabel(topic.id), topic.label));
-  assert.equal(topicLabel('Music'), 'Music');
-  assert.equal(topicLabel(''), 'Other');
-  assert.equal(topicLabel(undefined), 'Other');
-});
-
-test('topic options list the built-in topics, then added ones A to Z without repeats', () => {
+test('topic options are the topics in use, A to Z without repeats', () => {
   const videos = [
     { topic: 'Music' },
     { topic: 'cooking' },
-    { topic: 'english' },
+    { topic: null },
     { topic: 'Music' },
     { topic: 'Art' },
   ];
 
-  assert.deepEqual(topicOptions(videos).map((option) => option.id), [
-    'ai-103', 'ai-102', 'english', 'other', 'Art', 'cooking', 'Music',
-  ]);
-  assert.deepEqual(topicOptions([]), VIDEO_TOPICS);
+  assert.deepEqual(topicOptions(videos).map((option) => option.id), ['Art', 'cooking', 'Music']);
   assert.deepEqual(topicOptions(videos).at(-1), { id: 'Music', label: 'Music' });
+  assert.deepEqual(topicOptions([]), []);
+  assert.deepEqual(topicOptions([{ topic: null }]), []);
 });
 
 test('a typed topic finds the one that exists, in any letter case', () => {
@@ -67,8 +59,6 @@ test('a typed topic finds the one that exists, in any letter case', () => {
 
   assert.equal(cleanTopicName('  Live   music '), 'Live music');
   assert.equal(findTopicOption(options, ' music ')?.id, 'Music');
-  assert.equal(findTopicOption(options, 'AI-103')?.id, 'ai-103');
-  assert.equal(findTopicOption(options, 'ai-103')?.id, 'ai-103');
   assert.equal(findTopicOption(options, 'Cooking'), null);
   assert.equal(findTopicOption(options, '   '), null);
 });
@@ -253,4 +243,12 @@ test('a playlist counts as watched only on its last video', () => {
 test('every player error has a plain message', () => {
   [2, 5, 100, 101, 150, 153, 999].forEach((code) => assert.ok(playerErrorMessage(code).length > 10));
   assert.equal(playerErrorMessage(101), playerErrorMessage(150));
+});
+
+test('videos split into the shared library and the viewer\'s own list', () => {
+  const videos = [{ id: 'a', isShared: true }, { id: 'b', isShared: false }, { id: 'c' }];
+
+  assert.deepEqual(videosInList(videos, 'library').map((video) => video.id), ['a', 'c']);
+  assert.deepEqual(videosInList(videos, 'mine').map((video) => video.id), ['b']);
+  assert.equal(videoListId(null), 'library');
 });

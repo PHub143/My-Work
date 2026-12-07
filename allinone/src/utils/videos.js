@@ -1,14 +1,5 @@
 // Video library helpers shared by the list, the watch page and the player.
 
-// Topics always on offer. Admins can add more; those are saved as plain text.
-// Keep the built-in ids in sync with api/utils/videoTopics.js.
-export const VIDEO_TOPICS = [
-  { id: 'ai-103', label: 'AI-103' },
-  { id: 'ai-102', label: 'AI-102' },
-  { id: 'english', label: 'English' },
-  { id: 'other', label: 'Other' },
-];
-
 export const MAX_VIDEO_TITLE_LENGTH = 200;
 export const MAX_VIDEO_TOPIC_LENGTH = 40;
 export const PROGRESS_SAVE_INTERVAL_MS = 15000;
@@ -21,21 +12,12 @@ const MIN_RESUME_SECONDS = 5;
 // YouTube's privacy-enhanced embed domain.
 const EMBED_BASE = 'https://www.youtube-nocookie.com/embed';
 
-const TOPIC_LABELS = Object.fromEntries(VIDEO_TOPICS.map((topic) => [topic.id, topic.label]));
-
-// A topic an admin added is saved as its own display text.
-export function topicLabel(id) {
-  return TOPIC_LABELS[id] || id || 'Other';
-}
-
-/** The built-in topics, then every other topic in use, A to Z. */
+/** The topics in use in these videos, A to Z. A video with no topic adds none. */
 export function topicOptions(videos) {
-  const custom = new Set();
-  videos.forEach((video) => {
-    if (video.topic && !TOPIC_LABELS[video.topic]) custom.add(video.topic);
-  });
-  const sorted = [...custom].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-  return [...VIDEO_TOPICS, ...sorted.map((id) => ({ id, label: id }))];
+  const topics = new Set(videos.map((video) => video.topic).filter(Boolean));
+  return [...topics]
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+    .map((id) => ({ id, label: id }));
 }
 
 /** Trims a typed topic and collapses runs of spaces, as the server does. */
@@ -50,6 +32,21 @@ export function findTopicOption(options, name) {
   return options.find(
     (option) => option.id.toLowerCase() === wanted || option.label.toLowerCase() === wanted,
   ) ?? null;
+}
+
+// The two lists on the YouTube page: the shared library and the viewer's own.
+export const VIDEO_LISTS = [
+  { id: 'library', label: 'Library' },
+  { id: 'mine', label: 'My videos' },
+];
+
+/** Anything not marked private counts as shared, so it never shows as the viewer's own. */
+export function videoListId(video) {
+  return video?.isShared === false ? 'mine' : 'library';
+}
+
+export function videosInList(videos, list) {
+  return videos.filter((video) => videoListId(video) === list);
 }
 
 export function filterVideos(videos, { topic = 'all', query = '' } = {}) {

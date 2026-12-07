@@ -34,7 +34,7 @@ Shared UI components, navigation, route guards, modals, and loading states.
 | `FileModal.jsx` | File preview/action modal |
 | `FeedbackModal.jsx` | Feedback submit dialog opened from `AppNav`; category + message + up to 3 image attachments |
 | `YouTubePlayer.jsx` | YouTube's embedded player (privacy-enhanced domain) for `pages/VideoWatch.jsx`; reports progress and errors through the IFrame API. Keep it at least 200 x 200px, draw nothing over it, and keep its `referrerPolicy` (YouTube error 153 without it) |
-| `VideoFormModal.jsx` | Admin add/edit dialog for the video library (native `<dialog>`) |
+| `VideoFormModal.jsx` | Add/edit dialog for YouTube videos (native `<dialog>`); `shared` adds to the shared library, otherwise to the user's own list |
 | `DriveSwitcher.jsx` | Google Drive configuration selector |
 | `AccessLocked.jsx` | Non-admin access denied screen |
 | `PassagePanel.jsx` | Reading passage renderer for English learning pages (blank markers, multi-passage sets) |

@@ -1,11 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import './Videos.css';
 import { useAuth } from '../AuthContext';
 import Spinner from '../components/Spinner';
 import VideoFormModal from '../components/VideoFormModal';
 import { Check, Clock, Cross, Plus } from '../components/ExamIcons.jsx';
-import { filterVideos, progressBadge, topicLabel, topicOptions } from '../utils/videos';
+import {
+  VIDEO_LISTS,
+  filterVideos,
+  progressBadge,
+  topicOptions,
+  videoListId,
+  videosInList,
+} from '../utils/videos';
 import { videoRequest } from '../utils/videosApi';
 import { isAdmin } from '../utils/roles';
 
@@ -59,7 +66,7 @@ const VideoCard = ({ video, canManage, confirming, busy, onEdit, onAskDelete, on
           <span className="videos-card-title">{video.title}</span>
           {video.authorName && <span className="videos-card-author">{video.authorName}</span>}
           <span className="videos-card-meta">
-            <span className="as-tag">{topicLabel(video.topic)}</span>
+            {video.topic && <span className="as-tag">{video.topic}</span>}
             {video.kind === 'playlist' && <span className="as-tag">Playlist</span>}
             {badge && (
               <span className={`videos-status is-${badge.state}`}>
@@ -72,7 +79,7 @@ const VideoCard = ({ video, canManage, confirming, busy, onEdit, onAskDelete, on
       </Link>
 
       {canManage && (
-        <div className="videos-card-admin">
+        <div className="videos-card-actions">
           {/* The keys stop React reusing the pressed "Delete" as the confirm. Focus
               and the old button position both go to "Keep", so a double tap or a
               held Enter can never delete. */}
@@ -110,12 +117,17 @@ const VideoCard = ({ video, canManage, confirming, busy, onEdit, onAskDelete, on
 
 const Videos = () => {
   const { token, user } = useAuth();
-  const canManage = isAdmin(user);
+  const admin = isAdmin(user);
+  // Kept in the address, so coming back from a video returns to the same list.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const list = searchParams.get('list') === 'mine' ? 'mine' : 'library';
+  // Everyone manages their own list; only admins manage the shared library.
+  const canManage = list === 'mine' || admin;
   const [load, setLoad] = useState({ phase: 'loading', videos: [], error: null });
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('all');
-  const [form, setForm] = useState(null); // null, or { video } (video null = add)
+  const [form, setForm] = useState(null); // null, or { video, shared } (video null = add)
   const [confirmingId, setConfirmingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -141,6 +153,13 @@ const Videos = () => {
 
   const setVideos = (update) => setLoad((current) => ({ ...current, videos: update(current.videos) }));
 
+  const showList = (next) => {
+    setTopic('all');
+    setConfirmingId(null);
+    setActionError(null);
+    setSearchParams(next === 'mine' ? { list: 'mine' } : {}, { replace: true });
+  };
+
   const handleSaved = (saved) => {
     setVideos((videos) => (
       videos.some((video) => video.id === saved.id)
@@ -150,7 +169,7 @@ const Videos = () => {
     // A new video would be hidden by an active filter, which looks like a failure.
     if (!form?.video) {
       setQuery('');
-      setTopic('all');
+      showList(videoListId(saved));
     }
     setForm(null);
   };
@@ -169,13 +188,20 @@ const Videos = () => {
     }
   };
 
-  const topics = topicOptions(load.videos);
-  const topicTabs = [{ id: 'all', label: 'All' }, ...topics];
+  const listed = videosInList(load.videos, list);
+  // Each list has its own topics: the filter's and, for the dialog, the target list's.
+  const formList = form?.video ? videoListId(form.video) : form?.shared ? 'library' : 'mine';
+  const formTopics = topicOptions(videosInList(load.videos, formList));
+  const topicTabs = [{ id: 'all', label: 'All' }, ...topicOptions(listed)];
   // A topic disappears with its last video; fall back to All instead of an empty list.
   const activeTopic = topicTabs.some((option) => option.id === topic) ? topic : 'all';
-  const shown = filterVideos(load.videos, { topic: activeTopic, query });
+  const shown = filterVideos(listed, { topic: activeTopic, query });
   const isReady = load.phase === 'ready';
-  const hasVideos = load.videos.length > 0;
+  const hasVideos = listed.length > 0;
+
+  let emptyHint = 'Use “Add video” and paste a YouTube link.';
+  if (list === 'mine') emptyHint += ' Only you will see it.';
+  else if (!admin) emptyHint = 'Nothing is shared yet. “Add video” saves to My videos.';
 
   return (
     <div className="videos">
@@ -185,13 +211,31 @@ const Videos = () => {
             <h1 className="as-display">YouTube</h1>
             <p className="videos-lead">Videos and playlists, watched right here.</p>
           </div>
-          {canManage && isReady && (
-            <button type="button" className="as-btn as-btn--primary" onClick={() => setForm({ video: null })}>
+          {isReady && (
+            <button
+              type="button"
+              className="as-btn as-btn--primary"
+              onClick={() => setForm({ video: null, shared: admin && list === 'library' })}
+            >
               <Plus />
               Add video
             </button>
           )}
         </header>
+
+        <div className="as-tabs videos-lists" role="group" aria-label="List">
+          {VIDEO_LISTS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className="as-tab"
+              aria-pressed={list === option.id}
+              onClick={() => showList(option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
 
         {actionError && <ErrorAlert>{actionError}</ErrorAlert>}
 
@@ -211,7 +255,7 @@ const Videos = () => {
         {isReady && !hasVideos && (
           <div className="videos-state">
             <h2 className="as-title">No videos yet</h2>
-            <p>{canManage ? 'Use “Add video” and paste a YouTube link.' : 'Check back soon.'}</p>
+            <p>{emptyHint}</p>
           </div>
         )}
 
@@ -280,7 +324,13 @@ const Videos = () => {
       </div>
 
       {form && (
-        <VideoFormModal video={form.video} topics={topics} onClose={() => setForm(null)} onSaved={handleSaved} />
+        <VideoFormModal
+          video={form.video}
+          shared={form.shared}
+          topics={formTopics}
+          onClose={() => setForm(null)}
+          onSaved={handleSaved}
+        />
       )}
     </div>
   );

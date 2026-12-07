@@ -15,16 +15,17 @@ const TITLE_ID = 'video-form-title';
 const NEW_TOPIC = '__new__';
 
 /**
- * Admin dialog: add a YouTube link, or edit a library entry when `video` is given.
+ * Add a YouTube link (to the shared library when `shared`), or edit `video` when given.
  * `topics` are the topics in use, as { id, label }; the admin picks one or types a new one.
  */
-const VideoFormModal = ({ video, topics, onClose, onSaved }) => {
+const VideoFormModal = ({ video, shared = false, topics, onClose, onSaved }) => {
   const { token } = useAuth();
   const isEdit = Boolean(video);
   const dialogRef = useRef(null);
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState(video?.title ?? '');
-  const [topic, setTopic] = useState(video?.topic ?? 'other');
+  // '' is "Other": no topic.
+  const [topic, setTopic] = useState(video?.topic ?? '');
   const [newTopic, setNewTopic] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -55,10 +56,10 @@ const VideoFormModal = ({ video, topics, onClose, onSaved }) => {
     setError(null);
 
     const typedTitle = title.trim();
-    const chosenTopic = isNewTopic ? (sameTopic?.id ?? typedTopic) : topic;
+    const chosenTopic = isNewTopic ? (sameTopic?.id ?? typedTopic) : topic || null;
     const body = isEdit
       ? { title: typedTitle, topic: chosenTopic }
-      : { url: url.trim(), topic: chosenTopic, ...(typedTitle ? { title: typedTitle } : {}) };
+      : { url: url.trim(), topic: chosenTopic, shared, ...(typedTitle ? { title: typedTitle } : {}) };
 
     try {
       const data = await videoRequest(token, isEdit ? `/${video.id}` : '', {
@@ -87,7 +88,14 @@ const VideoFormModal = ({ video, topics, onClose, onSaved }) => {
       }}
     >
       <form className="video-form-body" onSubmit={handleSubmit}>
-        <h2 className="as-title" id={TITLE_ID}>{isEdit ? 'Edit video' : 'Add a video'}</h2>
+        <h2 className="as-title" id={TITLE_ID}>
+          {isEdit ? 'Edit video' : shared ? 'Add to the library' : 'Add to My videos'}
+        </h2>
+        {!isEdit && (
+          <p className="video-form-hint">
+            {shared ? 'Everyone who signs in will see it.' : 'Only you will see it.'}
+          </p>
+        )}
 
         {!isEdit && (
           <label className="as-field">
@@ -120,6 +128,7 @@ const VideoFormModal = ({ video, topics, onClose, onSaved }) => {
         <label className="as-field">
           <span className="as-field__label">Topic</span>
           <select className="as-field__input" value={topic} onChange={(event) => setTopic(event.target.value)}>
+            <option value="">Other</option>
             {topics.map((option) => (
               <option key={option.id} value={option.id}>{option.label}</option>
             ))}

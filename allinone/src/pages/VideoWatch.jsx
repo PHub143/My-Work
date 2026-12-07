@@ -5,7 +5,13 @@ import { useAuth } from '../AuthContext';
 import Spinner from '../components/Spinner';
 import YouTubePlayer from '../components/YouTubePlayer';
 import { ArrowLeft, Cross } from '../components/ExamIcons.jsx';
-import { playerErrorMessage, resumeLabel, resumePoint, topicLabel, watchUrl } from '../utils/videos';
+import {
+  playerErrorMessage,
+  resumeLabel,
+  resumePoint,
+  videoListId,
+  watchUrl,
+} from '../utils/videos';
 import { videoRequest } from '../utils/videosApi';
 
 const ErrorAlert = ({ children }) => (
@@ -61,7 +67,10 @@ const Watch = ({ videoId }) => {
   return (
     <div className="video-watch">
       <div className="video-watch-content">
-        <Link to="/youtube" className="video-watch-back">
+        <Link
+          to={videoListId(video) === 'mine' ? '/youtube?list=mine' : '/youtube'}
+          className="video-watch-back"
+        >
           <ArrowLeft />
           All videos
         </Link>
@@ -75,7 +84,7 @@ const Watch = ({ videoId }) => {
         {load.phase === 'missing' && (
           <div className="video-watch-state">
             <h1 className="as-headline">Video not found</h1>
-            <p>It may have been removed from the library.</p>
+            <p>It may have been removed.</p>
           </div>
         )}
 
@@ -99,7 +108,7 @@ const Watch = ({ videoId }) => {
 
             <header className="video-watch-header">
               <span className="video-watch-tags">
-                <span className="as-tag">{topicLabel(video.topic)}</span>
+                {video.topic && <span className="as-tag">{video.topic}</span>}
                 {video.kind === 'playlist' && <span className="as-tag">Playlist</span>}
               </span>
               <h1 className="as-headline">{video.title}</h1>
