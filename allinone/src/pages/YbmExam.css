@@ -247,6 +247,12 @@
   overflow: auto;
 }
 
+.ybm-content-error {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
 .ybm-booklet-controls {
   flex-shrink: 0;
   display: flex;

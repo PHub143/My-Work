@@ -28,6 +28,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      # GitHub Pages and Render deploy on their own, but this frontend fetches
+      # its study content from the API (GET /learning-content/...). Publishing
+      # it while Render still runs the previous API would break every study
+      # page, so wait for the new API first. The routes need a sign-in: an API
+      # that has them answers 401 without a token, an older one answers 404.
+      - name: Wait for the API to serve study content
+        run: |
+          url="https://my-work-9b66.onrender.com/learning-content/ai/ai102"
+          for attempt in $(seq 1 40); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url" || true)
+            echo "attempt $attempt: HTTP $status"
+            if [ "$status" = "401" ]; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::$url did not answer 401 within about 20 minutes, so the API is not serving study content yet. The frontend was not published. Check the Render deploy and docs/runbooks/prisma-baseline.md, then re-run this workflow."
+          exit 1
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

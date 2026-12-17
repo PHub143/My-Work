@@ -8,6 +8,10 @@ const { getUserIdFromEmail, normalizeUserId } = require('../utils/userId');
 // written here would be known to everyone.
 const MIN_ADMIN_PASSWORD_LENGTH = 12;
 
+// Passwords that were printed in api/.env.example. Anyone who copied that
+// file as it was would otherwise get an admin whose password is public.
+const PUBLISHED_PLACEHOLDER_PASSWORDS = new Set(['change_me_to_a_long_password']);
+
 function getDefaultAdminConfig() {
   const email = (process.env.DEFAULT_ADMIN_EMAIL || '').trim();
   const password = process.env.DEFAULT_ADMIN_PASSWORD || '';
@@ -18,6 +22,9 @@ function getDefaultAdminConfig() {
   }
   if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
     return { ok: false, reason: `DEFAULT_ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters.` };
+  }
+  if (PUBLISHED_PLACEHOLDER_PASSWORDS.has(password)) {
+    return { ok: false, reason: 'DEFAULT_ADMIN_PASSWORD is a placeholder from the example file; choose your own.' };
   }
 
   return {

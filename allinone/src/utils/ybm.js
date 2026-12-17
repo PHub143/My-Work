@@ -11,7 +11,7 @@ import {
 } from '../data/ybm/manifest.js';
 import { getFullTestScore } from './toeicScore.js';
 import { API_URL } from '../config.js';
-import { loadBookFile, loadBookKeys } from './learningContentApi.js';
+import { loadBookFile, loadBookKeys, peekBookKeys } from './learningContentApi.js';
 
 // Booklet scans and audio are far too large for the repo, so they are served
 // from outside it. In dev, that's a local `public/ybm/` folder a developer
@@ -67,19 +67,19 @@ export function getQuestionAudioUrl(testId, questionNumber) {
 // Served by the API to signed-in users (GET /learning-content/ybm/keys).
 // The getters below stay synchronous: pages that use them wait for
 // ensureAnswerKeys() first (see components/LearningContentGate.jsx).
-let answerKeys = null;
-
-export async function ensureAnswerKeys(token) {
-  if (!answerKeys) answerKeys = await loadBookKeys(token, 'ybm');
-  return answerKeys;
+// The keys live only in the shared content cache (utils/learningContentApi.js),
+// not in a store of this module, so logging out or switching session drops
+// them together with everything else.
+export function ensureAnswerKeys(token) {
+  return loadBookKeys(token, 'ybm');
 }
 
 export function hasAnswerKeys() {
-  return answerKeys !== null;
+  return peekBookKeys('ybm') !== null;
 }
 
 function keyFor(testId) {
-  return answerKeys?.[testId] || null;
+  return peekBookKeys('ybm')?.[testId] || null;
 }
 
 // A key section is 100 characters, one per question, or null when that

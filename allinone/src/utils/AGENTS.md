@@ -14,7 +14,8 @@ Helper utilities, role logic, and learning module functions.
 | `ai102.js` | AI-102 content helpers |
 | `ybm.js` | YBM TOEIC: booklet page and audio URLs, option keys, test readiness, attempt persistence (localStorage), scoring. Answer keys load from the API: call `ensureAnswerKeys(token)` first (the pages do it through `withLearningContent`) |
 | `hacker.js` | Same as `ybm.js` for the Hacker collection |
-| `learningContentApi.js` | Bearer fetch + in-memory cache for `/learning-content/*`: `loadAiTrack`, `loadBookKeys`, `loadBookFile` (null when not transcribed) |
+| `learningContentApi.js` | Bearer fetch + in-memory cache for `/learning-content/*`: `loadAiTrack`, `loadBookKeys`, `loadBookFile` (null when not transcribed; a failed request rejects). Rejects truncated or wrong-shaped 200s instead of caching them. The cache is the only store (`ybm.js`/`hacker.js` read answer keys back through `peekBookKeys`) and is scoped to one token; `clearLearningContentCache()` runs on login, logout and token expiry |
+| `learningContentApi.test.js` | Tests for the above: malformed responses, retry after failure, cache cleared on logout and on a session change |
 | `ybm.test.js` | Tests for `ybm.js`, the manifest, and the answer keys |
 | `videos.js` | Video pure helpers: topic options and matching, library / my-videos split, filtering, embed/watch URLs, resume and watched rules, player error messages |
 | `videos.test.js` | Tests for `videos.js` |

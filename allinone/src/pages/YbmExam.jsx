@@ -314,16 +314,27 @@ const ExamRunner = ({ test, volumeId }) => {
   // Loaded on demand (see loadReadingContent in utils/ybm.js): null until the
   // fetch resolves, which just means the booklet image shows first — the same
   // fallback a test with no transcribed content uses permanently.
-  const [readingContent, setReadingContent] = useState(null);
+  //
+  // A test with no transcription resolves to `null` and uses the scans. A
+  // request that fails is different: the scans may not exist either (a test
+  // can be digitised from transcriptions alone), so it shows a retry rather
+  // than guessing at page images. Each result is tagged with the request it
+  // answers so a retry shows "trying again" without a reset inside the effect.
+  const [contentAttempt, setContentAttempt] = useState(0);
+  const contentKey = `${token}|${test.id}|${contentAttempt}`;
+  const [contentResult, setContentResult] = useState(null);
   useEffect(() => {
     let active = true;
-    // A failed fetch keeps the booklet image, same as an untranscribed test.
     loadReadingContent(token, test.id).then(
-      (content) => { if (active) setReadingContent(content); },
-      () => { if (active) setReadingContent(null); },
+      (content) => { if (active) setContentResult({ key: contentKey, failed: false, content }); },
+      () => { if (active) setContentResult({ key: contentKey, failed: true, content: null }); },
     );
     return () => { active = false; };
-  }, [token, test.id]);
+  }, [token, test.id, contentKey]);
+  const currentContent = contentResult?.key === contentKey ? contentResult : null;
+  const readingContent = currentContent?.content ?? null;
+  const contentFailed = currentContent?.failed === true;
+  const contentRetrying = contentAttempt > 0 && !currentContent;
   // Audio script, only fetched (and shown) once the test is submitted.
   const [transcript, setTranscript] = useState(null);
   useEffect(() => {
@@ -608,7 +619,24 @@ const ExamRunner = ({ test, volumeId }) => {
 
       <div className="ybm-exam-body">
         <section className="ybm-booklet" aria-label="Test booklet">
-          {useStructuredContent ? (
+          {contentFailed || contentRetrying ? (
+            <div className="ybm-content-error">
+              <div className="as-alert as-alert--error" role="alert">
+                <span>
+                  <span className="as-visually-hidden">Error: </span>
+                  Couldn't load this test's booklet. Check your connection and try again.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="as-btn as-btn--secondary"
+                disabled={contentRetrying}
+                onClick={() => setContentAttempt((n) => n + 1)}
+              >
+                {contentRetrying ? 'Trying again…' : 'Try again'}
+              </button>
+            </div>
+          ) : useStructuredContent ? (
             <YbmReadingContent
               content={readingContent}
               section={section}

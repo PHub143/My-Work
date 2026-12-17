@@ -7,7 +7,13 @@ already in place.
 
 If the branch is merged first, nothing is lost: Render's build stops with
 `P3005` (or `P3018 relation ... already exists`), the deploy fails and the
-current version keeps running. Do the steps below, then redeploy.
+current API keeps running. The frontend does not go out ahead of it:
+`.github/workflows/deploy.yml` waits up to about 20 minutes for the API to
+answer `401` on `GET /learning-content/ai/ai102` (the route exists and needs a
+sign-in; the previous API answers `404`) before it publishes GitHub Pages. If
+the API never gets there, that workflow run fails and the current frontend
+stays up. Do the steps below, let Render redeploy, then re-run the failed
+"Deploy to GitHub Pages" workflow.
 
 ## 1. Back up
 
@@ -41,12 +47,25 @@ npx prisma migrate status
 
 `migrate status` should say `Database schema is up to date!`. Rows for the
 old hand-written migrations (`20260709000000_add_practice_results` and so
-on), if the database has any, can stay; in testing Prisma ignored them.
+on), if the database has any and they finished, can stay.
+
+If it instead says `Following migration have failed: <name>`, that row in
+`_prisma_migrations` has no `finished_at` and no `rolled_back_at`. Until it is
+marked, `migrate deploy` (and so Render's build) stops with `P3009`. Mark it
+rolled back (the database already matches `schema.prisma`, so this only fixes
+the bookkeeping), then check again:
+
+```bash
+npx prisma migrate resolve --rolled-back <name>
+npx prisma migrate status
+```
 
 ## 4. Merge and watch the deploy
 
 Render's build log for the API should show
-`No pending migrations to apply.`
+`No pending migrations to apply.` The "Deploy to GitHub Pages" run then
+passes its "Wait for the API to serve study content" step and publishes the
+frontend.
 
 ## Changing the schema from now on
 
@@ -69,3 +88,16 @@ On a local PostgreSQL 16 with the 2c8c69e schema:
 - same, but with the 9 old migrations recorded: the first deploy fails with
   `P3018` and rolls back; after `resolve --applied 0_init` the deploy is
   clean and data is unchanged.
+
+Done on the production Neon database on 2026-12-17, after a Neon backup branch
+and a clean `migrate diff`:
+
+- On a throwaway copy of production, after `migrate resolve --applied 0_init`,
+  `migrate status` reported
+  `20260726000000_make_user_email_local_part_unique` as failed (it started on
+  2026-08-23 and never finished) and `migrate deploy` stopped with `P3009`.
+  After `migrate resolve --rolled-back 20260726000000_make_user_email_local_part_unique`,
+  `migrate deploy` reported `No pending migrations to apply.`
+- On production both `resolve` commands were then run, and `migrate status`
+  reports `Database schema is up to date!`.
+- Row counts of every table were identical to the backup branch afterwards.

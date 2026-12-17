@@ -69,12 +69,14 @@ export const AuthProvider = ({ children }) => {
 
   const login = useCallback((newToken) => {
     localStorage.setItem('token', newToken);
+    clearLearningContentCache();
     setToken(newToken);
   }, []);
 
   // Cleanup effect if token is found to be invalid by useMemo later (e.g., expiration)
   useEffect(() => {
     if (token && !user) {
+      clearLearningContentCache();
       setTimeout(() => setToken(null), 0);
     }
   }, [token, user]);

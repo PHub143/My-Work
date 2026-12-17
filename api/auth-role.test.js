@@ -876,6 +876,7 @@ for (const [label, env] of [
   ['email only', { DEFAULT_ADMIN_EMAIL: 'siteadmin@example.com' }],
   ['password only', { DEFAULT_ADMIN_PASSWORD: 'correct-horse-battery' }],
   ['the old built-in password', { DEFAULT_ADMIN_EMAIL: 'siteadmin@example.com', DEFAULT_ADMIN_PASSWORD: 'admin123' }],
+  ['the placeholder password once printed in .env.example', { DEFAULT_ADMIN_EMAIL: 'siteadmin@example.com', DEFAULT_ADMIN_PASSWORD: 'change_me_to_a_long_password' }],
 ]) {
   test(`ensureDefaultAdmin creates nothing with ${label}`, async () => {
     let touchedDb = false;
@@ -905,3 +906,43 @@ for (const [label, env] of [
     }
   });
 }
+
+// Following the setup instructions means copying api/.env.example to .env.
+// That copy, unchanged, must never produce an administrator.
+test('api/.env.example sets no admin credentials, so a verbatim copy creates no admin', async () => {
+  const lines = require('node:fs')
+    .readFileSync(path.resolve(__dirname, '.env.example'), 'utf8')
+    .split(/\r?\n/);
+  const active = {};
+  for (const line of lines) {
+    const match = /^\s*(DEFAULT_ADMIN_[A-Z_]+)\s*=(.*)$/.exec(line);
+    if (match) active[match[1]] = match[2].trim().replace(/^["']|["']$/g, '');
+  }
+
+  assert.deepEqual(active, {}, 'DEFAULT_ADMIN_* must stay commented out in .env.example');
+
+  let touchedDb = false;
+  const { defaultAdminService, cleanup } = loadDefaultAdminServiceWithMockedPrisma({
+    user: {
+      findUnique: async () => {
+        touchedDb = true;
+        return null;
+      },
+      create: async () => {
+        touchedDb = true;
+      },
+    },
+  });
+
+  try {
+    await withAdminEnv(active, async () => {
+      const result = await defaultAdminService.ensureDefaultAdmin();
+
+      assert.equal(result.created, false);
+      assert.equal(result.skipped, true);
+      assert.equal(touchedDb, false);
+    });
+  } finally {
+    cleanup();
+  }
+});
