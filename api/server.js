@@ -4,7 +4,7 @@ const cron = require('node-cron');
 require('dotenv').config();
 const routes = require('./routes');
 const { syncDatabase } = require('./scripts/sync-drive');
-const { ensureDefaultAdmin, DEFAULT_ADMIN_EMAIL } = require('./services/defaultAdminService');
+const { ensureDefaultAdmin } = require('./services/defaultAdminService');
 
 // BigInt JSON serialization patch
 // Required for Prisma BigInt fields to be correctly handled in Express responses
@@ -87,9 +87,11 @@ const server = app.listen(port, () => {
   server.headersTimeout = 2 * 60 * 60 * 1000 + 1000;
 
   ensureDefaultAdmin()
-    .then(({ created }) => {
-      if (created) {
-        console.log(`Default admin account created for ${DEFAULT_ADMIN_EMAIL}.`);
+    .then(({ created, skipped, reason, user }) => {
+      if (skipped) {
+        console.error(`Default admin not created: ${reason}`);
+      } else if (created) {
+        console.log(`Default admin account created for ${user.email}.`);
       }
     })
     .catch(err => {

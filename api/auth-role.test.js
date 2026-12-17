@@ -184,7 +184,7 @@ test('public student register requires a UserID but not an email, and emits toke
 
   await registerHandler(req, res, assert.fail);
 
-  const payload = jwt.verify(res.body.token, process.env.JWT_SECRET || 'your-default-secret-key-change-this-in-production');
+  const payload = jwt.verify(res.body.token, require('./config/jwt').JWT_SECRET);
   assert.equal(res.statusCode, 201);
   assert.equal(payload.id, 'student_1');
   assert.equal(payload.userId, 'student1');
@@ -264,7 +264,7 @@ test('login emits normalized role and roles in token and response', async () => 
 
   await loginHandler(req, res, assert.fail);
 
-  const payload = jwt.verify(res.body.token, process.env.JWT_SECRET || 'your-default-secret-key-change-this-in-production');
+  const payload = jwt.verify(res.body.token, require('./config/jwt').JWT_SECRET);
   assert.equal(res.statusCode, 200);
   assert.equal(payload.id, 'admin_1');
   assert.equal(payload.userId, 'admin');
@@ -781,12 +781,34 @@ test('admin update rejects blank role shorthand', async () => {
   assert.equal(res.body.message, 'At least one role is required.');
 });
 
-test('ensureDefaultAdmin creates the default admin when missing', async () => {
+function withAdminEnv(env, fn) {
+  const keys = ['DEFAULT_ADMIN_EMAIL', 'DEFAULT_ADMIN_PASSWORD', 'DEFAULT_ADMIN_NAME'];
+  const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  keys.forEach((key) => {
+    if (env[key] === undefined) delete process.env[key];
+    else process.env[key] = env[key];
+  });
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => {
+      keys.forEach((key) => {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      });
+    });
+}
+
+const TEST_ADMIN_ENV = {
+  DEFAULT_ADMIN_EMAIL: 'siteadmin@example.com',
+  DEFAULT_ADMIN_PASSWORD: 'correct-horse-battery',
+};
+
+test('ensureDefaultAdmin creates the admin from env vars when missing', async () => {
   let createPayload;
   const { defaultAdminService, cleanup } = loadDefaultAdminServiceWithMockedPrisma({
     user: {
       findUnique: async ({ where }) => {
-        assert.deepEqual(where, { userId: 'lieutienthinh' });
+        assert.deepEqual(where, { userId: 'siteadmin' });
         return null;
       },
       create: async (payload) => {
@@ -800,16 +822,18 @@ test('ensureDefaultAdmin creates the default admin when missing', async () => {
   });
 
   try {
-    const result = await defaultAdminService.ensureDefaultAdmin();
+    await withAdminEnv(TEST_ADMIN_ENV, async () => {
+      const result = await defaultAdminService.ensureDefaultAdmin();
 
-    assert.equal(result.created, true);
-    assert.equal(createPayload.data.userId, 'lieutienthinh');
-    assert.equal(createPayload.data.email, 'lieutienthinh@gmail.com');
-    assert.equal(createPayload.data.name, 'Default Admin');
-    assert.equal(createPayload.data.role, ROLES.ADMIN);
-    assert.deepEqual(createPayload.data.roles, [ROLES.ADMIN]);
-    assert.notEqual(createPayload.data.password, 'admin123');
-    assert.equal(await require('bcryptjs').compare('admin123', createPayload.data.password), true);
+      assert.equal(result.created, true);
+      assert.equal(createPayload.data.userId, 'siteadmin');
+      assert.equal(createPayload.data.email, 'siteadmin@example.com');
+      assert.equal(createPayload.data.name, 'Default Admin');
+      assert.equal(createPayload.data.role, ROLES.ADMIN);
+      assert.deepEqual(createPayload.data.roles, [ROLES.ADMIN]);
+      assert.notEqual(createPayload.data.password, 'correct-horse-battery');
+      assert.equal(await require('bcryptjs').compare('correct-horse-battery', createPayload.data.password), true);
+    });
   } finally {
     cleanup();
   }
@@ -819,8 +843,8 @@ test('ensureDefaultAdmin leaves an existing default admin untouched', async () =
   let createCalled = false;
   const existingAdmin = {
     id: 'admin_1',
-    userId: 'lieutienthinh',
-    email: 'lieutienthinh@gmail.com',
+    userId: 'siteadmin',
+    email: 'siteadmin@example.com',
     name: 'Existing Admin',
     role: ROLES.ADMIN,
     roles: [ROLES.ADMIN],
@@ -835,12 +859,49 @@ test('ensureDefaultAdmin leaves an existing default admin untouched', async () =
   });
 
   try {
-    const result = await defaultAdminService.ensureDefaultAdmin();
+    await withAdminEnv(TEST_ADMIN_ENV, async () => {
+      const result = await defaultAdminService.ensureDefaultAdmin();
 
-    assert.equal(result.created, false);
-    assert.equal(result.user, existingAdmin);
-    assert.equal(createCalled, false);
+      assert.equal(result.created, false);
+      assert.equal(result.user, existingAdmin);
+      assert.equal(createCalled, false);
+    });
   } finally {
     cleanup();
   }
 });
+
+for (const [label, env] of [
+  ['no env vars', {}],
+  ['email only', { DEFAULT_ADMIN_EMAIL: 'siteadmin@example.com' }],
+  ['password only', { DEFAULT_ADMIN_PASSWORD: 'correct-horse-battery' }],
+  ['the old built-in password', { DEFAULT_ADMIN_EMAIL: 'siteadmin@example.com', DEFAULT_ADMIN_PASSWORD: 'admin123' }],
+]) {
+  test(`ensureDefaultAdmin creates nothing with ${label}`, async () => {
+    let touchedDb = false;
+    const { defaultAdminService, cleanup } = loadDefaultAdminServiceWithMockedPrisma({
+      user: {
+        findUnique: async () => {
+          touchedDb = true;
+          return null;
+        },
+        create: async () => {
+          touchedDb = true;
+        },
+      },
+    });
+
+    try {
+      await withAdminEnv(env, async () => {
+        const result = await defaultAdminService.ensureDefaultAdmin();
+
+        assert.equal(result.created, false);
+        assert.equal(result.skipped, true);
+        assert.match(result.reason, /DEFAULT_ADMIN_/);
+        assert.equal(touchedDb, false);
+      });
+    } finally {
+      cleanup();
+    }
+  });
+}
