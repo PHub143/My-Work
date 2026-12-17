@@ -3,7 +3,8 @@ import { Navigate, useParams } from 'react-router-dom';
 import ToeicHub from '../components/ToeicHub';
 import { useAuth } from '../AuthContext';
 import { HACKER_VOLUMES, getVolume } from '../data/hacker/manifest.js';
-import { getTestReadiness, loadAttempt } from '../utils/hacker.js';
+import { ensureAnswerKeys, getTestReadiness, loadAttempt } from '../utils/hacker.js';
+import { withLearningContent } from '../components/LearningContentGate.jsx';
 
 const DEFAULT_VOLUME = 'vol-2';
 const DISABLED_VOLUME_IDS = new Set([]);
@@ -54,4 +55,4 @@ const Hacker = () => {
   );
 };
 
-export default Hacker;
+export default withLearningContent((token) => ensureAnswerKeys(token), Hacker);

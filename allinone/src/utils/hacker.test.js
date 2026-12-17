@@ -16,7 +16,7 @@ import {
 } from '../data/hacker/manifest.js';
 import { getScaledSectionScore, getFullTestScore } from './toeicScore.js';
 
-const KEY_DIR = fileURLToPath(new URL('../data/hacker/keys/', import.meta.url));
+const KEY_DIR = fileURLToPath(new URL('../../../api/data/learning-content/hacker/keys/', import.meta.url));
 
 // --- manifest ---
 
@@ -147,7 +147,7 @@ test('a transcribed key resolves to a real test in the manifest', () => {
 
 // --- listening transcripts ---
 
-const TRANSCRIPT_DIR = fileURLToPath(new URL('../data/hacker/transcripts/', import.meta.url));
+const TRANSCRIPT_DIR = fileURLToPath(new URL('../../../api/data/learning-content/hacker/transcripts/', import.meta.url));
 // Same line format as parseTranscriptLine() in hacker.js (which can't be imported
 // here: it uses Vite's import.meta.glob).
 const SPEAKER_LINE = /^[A-Za-z]{1,3}(?:-[A-Za-z]{2,3})?\|/;

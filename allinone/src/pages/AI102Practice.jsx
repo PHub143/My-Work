@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './AI103.css';
 import { Check, Cross } from '../components/ExamIcons.jsx';
-import ai102Content from '../data/ai102Content.json';
+import { withLearningContent } from '../components/LearningContentGate';
+import { loadAiTrack } from '../utils/learningContentApi';
 import { answerKey, formatQuestionType, getAnswerText, getPdfPageUrl, getQuestionParts } from '../utils/ai102';
 
 function shuffle(items) {
@@ -14,7 +15,6 @@ function getQuestionCount(location) {
   return Number.isFinite(requested) && requested > 0 ? requested : 65;
 }
 
-const activeQuestions = ai102Content.questions.filter((question) => !question.deprecated);
 
 function hasSelection(value) {
   return Array.isArray(value) ? value.length > 0 : Boolean(value?.trim?.() || value);
@@ -72,7 +72,11 @@ function PracticeOptions({ question, parts, value, disabled, onChange }) {
   );
 }
 
-const AI102Practice = () => {
+const AI102Practice = ({ content: ai102Content }) => {
+  const activeQuestions = useMemo(
+    () => ai102Content.questions.filter((question) => !question.deprecated),
+    [ai102Content],
+  );
   const location = useLocation();
   const navigate = useNavigate();
   const requestedCount = getQuestionCount(location);
@@ -220,4 +224,4 @@ const AI102Practice = () => {
   );
 };
 
-export default AI102Practice;
+export default withLearningContent((token) => loadAiTrack(token, 'ai102'), AI102Practice);

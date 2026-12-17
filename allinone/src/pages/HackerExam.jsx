@@ -9,6 +9,7 @@ import React, {
 import { useNavigate, useParams } from 'react-router-dom';
 import './YbmExam.css';
 import { useAuth } from '../AuthContext';
+import { withLearningContent } from '../components/LearningContentGate.jsx';
 import { ArrowLeft, ArrowRight, Check, Clock, Cross, Minus, Plus, Retake } from '../components/ExamIcons.jsx';
 import { PARTS, getTest } from '../data/hacker/manifest.js';
 import HackerReadingContent from './HackerReadingContent.jsx';
@@ -23,6 +24,7 @@ import {
   getQuestionAudioUrl,
   findTranscriptEntry,
   getTestReadiness,
+  ensureAnswerKeys,
   loadReadingContent,
   loadTranscript,
   loadAttempt,
@@ -268,7 +270,7 @@ function FocusPad({
 
 const ExamRunner = ({ test, volumeId }) => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
 
   const readiness = useMemo(() => getTestReadiness(test), [test]);
   const correctAnswers = useMemo(() => getAnswerKey(test.id).answers, [test.id]);
@@ -304,31 +306,45 @@ const ExamRunner = ({ test, volumeId }) => {
 
   // When a test has transcribed content for the focused question's part, the
   // booklet panel renders real text instead of the scanned page image — see
-  // data/hacker/content/AGENTS.md. Gated per-part (not per-section) because
+  // api/data/learning-content/hacker/content/AGENTS.md. Gated per-part (not per-section) because
   // a test can have Part 3/4 listening content transcribed while Part 1/2
   // stay image-only (nothing printed there beyond a photo). Falls back to
   // the image for any part that isn't transcribed yet.
   // Loaded on demand (see loadReadingContent in utils/hacker.js): null until
   // the fetch resolves, which just means the booklet image shows first — the
   // same fallback a test with no transcribed content uses permanently.
-  const [readingContent, setReadingContent] = useState(null);
+  //
+  // A test with no transcription resolves to `null` and uses the scans. A
+  // request that fails is different: the scans may not exist either (a test
+  // can be digitised from transcriptions alone), so it shows a retry rather
+  // than guessing at page images. Each result is tagged with the request it
+  // answers so a retry shows "trying again" without a reset inside the effect.
+  const [contentAttempt, setContentAttempt] = useState(0);
+  const contentKey = `${token}|${test.id}|${contentAttempt}`;
+  const [contentResult, setContentResult] = useState(null);
   useEffect(() => {
     let active = true;
-    loadReadingContent(test.id).then((content) => {
-      if (active) setReadingContent(content);
-    });
+    loadReadingContent(token, test.id).then(
+      (content) => { if (active) setContentResult({ key: contentKey, failed: false, content }); },
+      () => { if (active) setContentResult({ key: contentKey, failed: true, content: null }); },
+    );
     return () => { active = false; };
-  }, [test.id]);
+  }, [token, test.id, contentKey]);
+  const currentContent = contentResult?.key === contentKey ? contentResult : null;
+  const readingContent = currentContent?.content ?? null;
+  const contentFailed = currentContent?.failed === true;
+  const contentRetrying = contentAttempt > 0 && !currentContent;
   // Audio script, only fetched (and shown) once the test is submitted.
   const [transcript, setTranscript] = useState(null);
   useEffect(() => {
     if (!result) return undefined;
     let active = true;
-    loadTranscript(test.id).then((data) => {
-      if (active) setTranscript(data);
-    });
+    loadTranscript(token, test.id).then(
+      (data) => { if (active) setTranscript(data); },
+      () => { if (active) setTranscript(null); },
+    );
     return () => { active = false; };
-  }, [test.id, result]);
+  }, [token, test.id, result]);
   const transcriptEntry = result && section === 'listening' ? findTranscriptEntry(transcript, focus) : null;
   const focusPart = getPartForQuestion(focus)?.part;
   const useStructuredContent = Boolean(readingContent?.parts?.[String(focusPart)]);
@@ -603,7 +619,24 @@ const ExamRunner = ({ test, volumeId }) => {
 
       <div className="ybm-exam-body">
         <section className="ybm-booklet" aria-label="Test booklet">
-          {useStructuredContent ? (
+          {contentFailed || contentRetrying ? (
+            <div className="ybm-content-error">
+              <div className="as-alert as-alert--error" role="alert">
+                <span>
+                  <span className="as-visually-hidden">Error: </span>
+                  Couldn't load this test's booklet. Check your connection and try again.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="as-btn as-btn--secondary"
+                disabled={contentRetrying}
+                onClick={() => setContentAttempt((n) => n + 1)}
+              >
+                {contentRetrying ? 'Trying again…' : 'Try again'}
+              </button>
+            </div>
+          ) : useStructuredContent ? (
             <HackerReadingContent
               content={readingContent}
               section={section}
@@ -798,4 +831,4 @@ const HackerExam = () => {
   return <ExamRunner key={test.id} test={test} volumeId={volumeId} />;
 };
 
-export default HackerExam;
+export default withLearningContent((token) => ensureAnswerKeys(token), HackerExam);

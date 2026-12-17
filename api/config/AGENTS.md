@@ -22,6 +22,9 @@ The app loads `.env` through `dotenv`. Common variables:
 | `FRONTEND_URL` | Allowed non-localhost CORS origin(s), comma-separated for multiple |
 | `JWT_SECRET` | JWT signing/verification secret. Production must provide this. |
 | `ENCRYPTION_KEY` | 64-character hex key for AES-256 encryption/decryption of Drive config secrets |
+| `DEFAULT_ADMIN_EMAIL` | Email of the admin created on first start when no user with its UserID exists. No built-in default. |
+| `DEFAULT_ADMIN_PASSWORD` | Password for that admin, at least 12 characters. If this or the email is missing, no admin is created and the server logs why. |
+| `DEFAULT_ADMIN_NAME` | Optional display name for that admin; defaults to `Default Admin` |
 
 ## CORS
 

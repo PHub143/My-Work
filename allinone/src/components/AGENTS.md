@@ -15,6 +15,7 @@ Shared UI components, navigation, route guards, modals, and loading states.
 | `ProtectedRoute.jsx` | Drive config check; admin redirects to `/settings`, non-admins see `AccessLocked` | Authenticated + Drive |
 | `AdminRoute.jsx` | Admin-only pages (`/users`, `/feedback`, `/inbox`, `/settings`) | ADMIN role |
 | `LearningRoute.jsx` | Student learning paths (`/learning/*`) | STUDENT role |
+| `LearningContentGate.jsx` | `withLearningContent(load, Page)`: fetches API study content with the user's token, shows a spinner, an error with Try again, then renders `Page` with a `content` prop | Authenticated |
 
 ## Shared UI Components
 

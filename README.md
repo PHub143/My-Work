@@ -39,7 +39,7 @@ The backend securely loads configuration through Environment Variables (`.env`) 
    ```bash
    npm run build
    ```
-   This runs `prisma generate` and `prisma db push` so the required tables exist in Neon.
+   This runs `prisma generate` and `prisma migrate deploy`, which creates the tables from `api/prisma/migrations/`. For an existing database that was built with `db push`, baseline it first: see [`docs/runbooks/prisma-baseline.md`](docs/runbooks/prisma-baseline.md).
 5. Start the server:
    ```bash
    node server.js

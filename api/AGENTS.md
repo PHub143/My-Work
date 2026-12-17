@@ -20,15 +20,13 @@ npm start            # starts server on PORT (default 3001)
 npx prisma generate  # safe Prisma client regeneration after schema changes
 npm run db:studio    # Prisma Studio
 npm run db:sync      # syncs Drive files into DB; integration operation
-npm test             # placeholder; exits with code 1
+npm test             # node --test on every *.test.js
 ```
 
-Do not report `npm test` as passing. It is currently a placeholder failure — two
-real `node:test` files exist (`auth-role.test.js`,
-`controllers/learningResultController.test.js`) but aren't wired to it; run
-them directly, e.g. `node --test auth-role.test.js`.
+`npm test` runs every `*.test.js` file with `node:test` (the glob skips
+`test-db.js` and `scripts/test-token.js`, which are manual scripts, not tests).
 
-Important: `npm run build` runs `npx prisma generate && npx prisma db push --accept-data-loss`. This can mutate or drop database data. Use `npx prisma generate` for schema/client verification unless the user explicitly approves database synchronization against a safe target.
+Important: `npm run build` runs `npx prisma generate && npx prisma migrate deploy`. Render runs it on every deploy, so it applies any new migration in `prisma/migrations/` to production. Use `npx prisma generate` for schema/client verification. To change the schema, edit `schema.prisma`, then run `npm run db:migrate:dev -- --name <change>` against a local database and commit the new migration folder. Never run `prisma db push` or `migrate reset` against Neon.
 
 ## Structure
 

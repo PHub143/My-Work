@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useState, useEffect, useContext, useCallback, useMemo } from 'react';
 import { normalizeRoles, primaryRole } from './utils/roles';
+import { clearLearningContentCache } from './utils/learningContentApi';
 
 const AuthContext = createContext();
 
@@ -62,17 +63,20 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(() => {
     localStorage.removeItem('token');
+    clearLearningContentCache();
     setToken(null);
   }, []);
 
   const login = useCallback((newToken) => {
     localStorage.setItem('token', newToken);
+    clearLearningContentCache();
     setToken(newToken);
   }, []);
 
   // Cleanup effect if token is found to be invalid by useMemo later (e.g., expiration)
   useEffect(() => {
     if (token && !user) {
+      clearLearningContentCache();
       setTimeout(() => setToken(null), 0);
     }
   }, [token, user]);

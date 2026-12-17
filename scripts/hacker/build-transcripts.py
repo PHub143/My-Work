@@ -3,9 +3,9 @@
 
 Unlike YBM's photographed script books, Hacker's script PDF has a real text
 layer, so this extracts it instead of reading page images. Output is one
-allinone/src/data/hacker/transcripts/<test-id>.json per test, in the same
+api/data/learning-content/hacker/transcripts/<test-id>.json per test, in the same
 { testId, entries: [{ from, to, lines }] } shape as YBM's transcripts (see
-allinone/src/data/hacker/transcripts/AGENTS.md for the schema and conventions).
+api/data/learning-content/hacker/transcripts/AGENTS.md for the schema and conventions).
 
 Usage:
   python3 scripts/hacker/build-transcripts.py                 # Vol 2, all 10 tests -> the data dir
@@ -28,7 +28,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 DEFAULT_PDF = '/Volumes/Samsung_T5/Download/Hacker/Bộ đề 1 (HACKER 2)/HACKER 2 LISTENING TRANSCRIPT.pdf'
-DEFAULT_OUT = os.path.join(ROOT, 'allinone/src/data/hacker/transcripts')
+DEFAULT_OUT = os.path.join(ROOT, 'api/data/learning-content/hacker/transcripts')
 H = '{http://www.w3.org/1999/xhtml}'
 
 # The accent icon above each item names the speaker's accent, in speaker order.

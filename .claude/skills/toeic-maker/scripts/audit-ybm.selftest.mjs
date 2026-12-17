@@ -23,15 +23,15 @@ const P = (path) => join(M, path);
 
 function fresh() {
   for (const dir of [
-    '.claude/skills/toeic-maker/scripts', 'allinone/src/data/ybm/content', 'allinone/src/data/ybm/keys',
-    'allinone/src/data/ybm/transcripts', 'allinone/public/ybm', 'api/data/ybm-assets', 'scripts/ybm',
+    '.claude/skills/toeic-maker/scripts', 'api/data/learning-content/ybm/content', 'api/data/learning-content/ybm/keys',
+    'api/data/learning-content/ybm/transcripts', 'allinone/public/ybm', 'api/data/ybm-assets', 'scripts/ybm',
   ]) mkdirSync(P(dir), { recursive: true });
   cpSync(join(REAL, '.claude/skills/toeic-maker/scripts/audit-ybm.mjs'), AUDIT);
   cpSync(join(REAL, 'allinone/src/data/ybm/manifest.js'), P('allinone/src/data/ybm/manifest.js'));
   cpSync(join(REAL, 'scripts/ybm/render-pages.mjs'), P('scripts/ybm/render-pages.mjs'));
   cpSync(join(REAL, 'api/data/ybm-assets', `${ID}.json`), P(`api/data/ybm-assets/${ID}.json`));
   for (const dir of ['content', 'keys', 'transcripts']) {
-    cpSync(join(REAL, 'allinone/src/data/ybm', dir, `${ID}.json`), P(`allinone/src/data/ybm/${dir}/${ID}.json`));
+    cpSync(join(REAL, 'api/data/learning-content/ybm', dir, `${ID}.json`), P(`api/data/learning-content/ybm/${dir}/${ID}.json`));
   }
   writeFileSync(P('allinone/package.json'), '{"type":"module"}'); // so manifest.js loads as ESM
   rmSync(P('allinone/public/ybm'), { recursive: true, force: true });
@@ -43,9 +43,9 @@ const edit = (path, fn) => {
   fn(json);
   writeFileSync(path, JSON.stringify(json));
 };
-const content = (fn) => edit(P(`allinone/src/data/ybm/content/${ID}.json`), fn);
-const keys = (fn) => edit(P(`allinone/src/data/ybm/keys/${ID}.json`), fn);
-const transcript = (fn) => edit(P(`allinone/src/data/ybm/transcripts/${ID}.json`), fn);
+const content = (fn) => edit(P(`api/data/learning-content/ybm/content/${ID}.json`), fn);
+const keys = (fn) => edit(P(`api/data/learning-content/ybm/keys/${ID}.json`), fn);
+const transcript = (fn) => edit(P(`api/data/learning-content/ybm/transcripts/${ID}.json`), fn);
 const drive = (fn) => edit(P(`api/data/ybm-assets/${ID}.json`), fn);
 const remove = (path) => rmSync(P(path), { force: true });
 const localFile = (name) => {
@@ -85,9 +85,9 @@ const cases = [
   ['content: Part 7 set questions disagree with its items', () => content((c) => { c.parts['7'].sets[0].questions = [147, 149]; }), ['CONTENT-SET', 'CONTENT-ORDER', 'CONTENT-INSTRUCTION']],
   ['content: graphics group points at a missing item', () => content((c) => { c.parts['3'].graphics[0].questions = [62, 63, 999]; }), ['CONTENT-GRAPHICS']],
   ['content: graphic image loses its alt text', () => content((c) => { delete c.parts['4'].graphics[0].passage.alt; }), ['CONTENT-GRAPHIC-ALT']],
-  ['content: file removed', () => remove(`allinone/src/data/ybm/content/${ID}.json`), ['CONTENT-MISSING']],
+  ['content: file removed', () => remove(`api/data/learning-content/ybm/content/${ID}.json`), ['CONTENT-MISSING']],
   ['content: testId mismatch', () => content((c) => { c.testId = 'vol-1-test-02'; }), ['CONTENT-BAD']],
-  ['content: corrupt JSON', () => writeFileSync(P(`allinone/src/data/ybm/content/${ID}.json`), '{ nope'), ['CONTENT-BAD']],
+  ['content: corrupt JSON', () => writeFileSync(P(`api/data/learning-content/ybm/content/${ID}.json`), '{ nope'), ['CONTENT-BAD']],
   ['content: valid partial state — Part 2 not done yet (suffix 3-4)', () => content((c) => { delete c.parts['2']; c.imageOnlyPages.listening = 6; }), []],
   ['content: valid partial state — only Part 7 done, imageOnlyPages.reading set', () => content((c) => { delete c.parts['5']; delete c.parts['6']; c.imageOnlyPages.reading = 14; }), []],
   ['content: only Part 7 done but imageOnlyPages.reading unset', () => content((c) => { delete c.parts['5']; delete c.parts['6']; }), ['CONTENT-IMGONLY']],
@@ -105,7 +105,7 @@ const cases = [
   ['keys: reading key 99 chars', () => keys((k) => { k.reading = k.reading.slice(1); }), ['KEY-BAD']],
   ['keys: Part 2 answer D', () => keys((k) => { k.listening = `${k.listening.slice(0, 8)}D${k.listening.slice(9)}`; }), ['KEY-P2-D']],
   ['keys: listeningSource removed', () => keys((k) => { delete k.listeningSource; }), ['KEY-NO-SOURCE']],
-  ['keys: file removed', () => remove(`allinone/src/data/ybm/keys/${ID}.json`), ['KEY-MISSING']],
+  ['keys: file removed', () => remove(`api/data/learning-content/ybm/keys/${ID}.json`), ['KEY-MISSING']],
   ['keys: listening cites the old-edition TRANSCRIPT.pdf', () => keys((k) => { k.listeningSource = 'Vol 1/TRANSCRIPT.pdf, page 2 (TEST 1 answer grid)'; }), ['KEY-SRC-EDITION']],
 
   ['drive: graphic crop missing from the manifest', () => drive((d) => { delete d.files['lc-graphic-096.jpg']; }), ['DRIVE-MISSING-FILE']],
@@ -119,7 +119,7 @@ const cases = [
   }), ['DRIVE-BAD-SHAPE']],
   ['drive: manifest removed', () => remove(`api/data/ybm-assets/${ID}.json`), ['DRIVE-NO-MANIFEST']],
   ['drive: content removed AND an rc page missing (all pages then required)', () => {
-    remove(`allinone/src/data/ybm/content/${ID}.json`);
+    remove(`api/data/learning-content/ybm/content/${ID}.json`);
     drive((d) => { delete d.files['rc-p17.jpg']; });
   }, ['CONTENT-MISSING', 'DRIVE-MISSING-FILE']],
 
@@ -134,7 +134,7 @@ const cases = [
   }), ['TR-LINES']],
   ['transcript: Part 2 entry loses (C)', () => transcript((t) => { t.entries.find((e) => e.from === 7).lines.pop(); }), ['TR-LINES']],
   ['transcript: Part 1 entry loses (D)', () => transcript((t) => { t.entries.find((e) => e.from === 1).lines.pop(); }), ['TR-LINES']],
-  ['transcript: file removed', () => remove(`allinone/src/data/ybm/transcripts/${ID}.json`), ['TR-MISSING']],
+  ['transcript: file removed', () => remove(`api/data/learning-content/ybm/transcripts/${ID}.json`), ['TR-MISSING']],
 ];
 
 let failed = 0;

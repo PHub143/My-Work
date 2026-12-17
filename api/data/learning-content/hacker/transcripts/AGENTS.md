@@ -1,9 +1,9 @@
-# AGENTS.md — `src/data/hacker/transcripts/`
+# AGENTS.md — `api/data/learning-content/hacker/transcripts/`
 
 Listening scripts for Hacker tests, one `<test-id>.json` per test. The exam
 (`pages/HackerExam.jsx`) shows the entry for the focused Listening question
 **after Submit**, under the audio player; a test with no file here just shows
-no panel. Same feature and shape as YBM's `data/ybm/transcripts/`.
+no panel. Same feature and shape as YBM's `api/data/learning-content/ybm/transcripts/`.
 
 ## Source and how these were made
 

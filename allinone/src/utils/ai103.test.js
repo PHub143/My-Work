@@ -5,7 +5,7 @@ import { visualCodeHotspotConfigs } from '../data/ai103ExhibitConfigs.js';
 import { AI_103_TRACK } from '../data/learningTracks.js';
 import { getPracticeControlConfig, getPracticeQuestionDisplayParts } from './learning.js';
 
-const content = JSON.parse(readFileSync(new URL('../data/ai103Content.json', import.meta.url), 'utf8'));
+const content = JSON.parse(readFileSync(new URL('../../../api/data/learning-content/ai/ai103.json', import.meta.url), 'utf8'));
 
 test('AI-103 questions are numbered contiguously and match the track card count', () => {
   const numbers = content.questions.map((question) => question.number);

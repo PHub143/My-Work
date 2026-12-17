@@ -17,6 +17,7 @@ Request/response validation and flow control. Validates input in controllers bef
 | `mailController.js` | Inbox data handlers (folders/threads/messages/attachments/drafts/send/actions); validates ids, page size, query length, compose size and header injection; responds `{ message, code }` itself because the global error handler drops `code` |
 | `videoController.js` | Video handlers and per-user watch progress; users change their own videos, admins also the shared library (`POST` body `shared: true`); topics are optional free text per list (rules in `utils/videoTopics.js`) |
 | `ybmAssetController.js` | Streams a YBM Drive asset to the response; see `services/ybmAssetService.js` |
+| `learningContentController.js` | Sends study content from `learningContentService`; `Cache-Control: private` |
 
 ## Conventions
 

@@ -14,6 +14,17 @@ Cross-cutting picture not captured in any single AGENTS.md. Workspace rules and 
 - `npm run db:sync` (in `api/`) mirrors Drive files into the DB.
 - Multi-drive support: each `DriveConfig` row carries one drive's OAuth credentials; `clientSecret` and `refreshToken` are stored AES-256-GCM encrypted via `api/utils/encryption.js` (hex `ENCRYPTION_KEY` env var).
 
+## Study content
+
+AI-102/AI-103 question banks and the TOEIC answer keys, transcribed booklet
+text and listening scripts are licensed material, so they are not in the
+frontend bundle. They live in `api/data/learning-content/` and are served
+only to signed-in users by `GET /learning-content/...`
+(`api/routes/learningContentRoutes.js`). The frontend fetches them through
+`allinone/src/utils/learningContentApi.js`, and pages wait on them with
+`withLearningContent` (`allinone/src/components/LearningContentGate.jsx`).
+Booklet images and audio still go through the public asset routes below.
+
 ## YBM asset pipeline
 
 The YBM TOEIC feature (`allinone/src/pages/English.jsx`, `YbmExam.jsx`,

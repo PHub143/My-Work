@@ -141,3 +141,13 @@
   line-height: 20px;
   font-weight: 500;
 }
+
+/* Shown by components/LearningContentGate.jsx when study content fails to load. */
+.learning-content-error {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 640px;
+  margin: 48px auto;
+  padding: 0 16px;
+}

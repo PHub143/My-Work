@@ -16,6 +16,7 @@ URL declarations and middleware chains. Keep the route/controller/service layeri
 | `mailRoutes.js` | Admin-only Inbox API mounted at `/mail`: accounts CRUD/default/disconnect, OAuth url + callback, folders, threads, messages, attachments, drafts, send, bulk actions. `authenticateToken, isAdmin` applied once via `router.use` at the top; errors are `{ message, code }` |
 | `videoRoutes.js` | Videos at `/videos`: `GET /`, `GET /:id`, `PUT /:id/progress`, `POST /`, `PATCH /:id`, `DELETE /:id` (any signed-in user; the controller lets only admins change the shared library) |
 | `ybmAssetRoutes.js` | Public `GET /ybm/:testId/:filename` — streams a YBM booklet page/audio file from Drive; see `.claude/rules/architecture.md` "YBM asset pipeline" |
+| `learningContentRoutes.js` | Signed-in only (`authenticateToken`): `GET /learning-content/ai/:track` (ai102, ai103), `/:book/keys`, `/:book/:kind/:testId` (book ybm or hacker; kind content or transcripts). Study content that must not be public; JSON lives in `api/data/learning-content/` |
 
 ## API And Auth Conventions
 

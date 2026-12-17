@@ -13,6 +13,7 @@ import {
 } from '../data/hacker/manifest.js';
 import { getFullTestScore } from './toeicScore.js';
 import { API_URL } from '../config.js';
+import { loadBookFile, loadBookKeys, peekBookKeys } from './learningContentApi.js';
 
 // Booklet scans and audio are far too large for the repo, so they are served
 // from outside it. In dev, that's a local `public/hacker/` folder a developer
@@ -61,13 +62,22 @@ export function getQuestionAudioUrl(testId, questionNumber) {
 
 // --- Answer keys -----------------------------------------------------------
 
-const keyModules = import.meta.glob('../data/hacker/keys/*.json', {
-  eager: true,
-  import: 'default',
-});
+// Served by the API to signed-in users (GET /learning-content/hacker/keys).
+// The getters below stay synchronous: pages that use them wait for
+// ensureAnswerKeys() first (see components/LearningContentGate.jsx).
+// The keys live only in the shared content cache (utils/learningContentApi.js),
+// not in a store of this module, so logging out or switching session drops
+// them together with everything else.
+export function ensureAnswerKeys(token) {
+  return loadBookKeys(token, 'hacker');
+}
+
+export function hasAnswerKeys() {
+  return peekBookKeys('hacker') !== null;
+}
 
 function keyFor(testId) {
-  return keyModules[`../data/hacker/keys/${testId}.json`] || null;
+  return peekBookKeys('hacker')?.[testId] || null;
 }
 
 // A key section is 100 characters, one per question, or null when that
@@ -176,36 +186,23 @@ export { getOptionKeys, getPartForQuestion };
 
 // Structured Part 5/6/7 content (question text, choices, and passages
 // transcribed from the source PDF's text layer, cross-checked against the
-// booklet scans) — see data/hacker/content/AGENTS.md. Not every test has
+// booklet scans) — see api/data/learning-content/hacker/content/AGENTS.md. Not every test has
 // this yet; callers must handle a null return and fall back to the scanned
 // booklet image.
 //
-// NOT eager: each test's content JSON is ~100 KB and there are 20+ of them,
-// so eager-globbing pulled all ~1.9 MB into whatever chunk imports this
-// module — including Hacker.jsx's test list, which only needs the answer
-// keys. Loaded on demand instead; the exam fetches just its own test.
-const contentModules = import.meta.glob('../data/hacker/content/*.json', {
-  import: 'default',
-});
-
-export function loadReadingContent(testId) {
-  const load = contentModules[`../data/hacker/content/${testId}.json`];
-  return load ? load() : Promise.resolve(null);
+// Served by the API to signed-in users and fetched one test at a time.
+export function loadReadingContent(token, testId) {
+  return loadBookFile(token, 'hacker', 'content', testId);
 }
 
 // --- Listening transcripts --------------------------------------------------
 
 // The audio script for each Listening question, extracted from the source
-// "LISTENING TRANSCRIPT" PDF's text layer (see data/hacker/transcripts/
-// AGENTS.md). Shown only after the test is submitted. Loaded on demand like
+// "LISTENING TRANSCRIPT" PDF's text layer (see api/data/learning-content/hacker/
+// transcripts/AGENTS.md). Shown only after the test is submitted. Loaded on demand like
 // the reading content; null when a test has no transcript yet.
-const transcriptModules = import.meta.glob('../data/hacker/transcripts/*.json', {
-  import: 'default',
-});
-
-export function loadTranscript(testId) {
-  const load = transcriptModules[`../data/hacker/transcripts/${testId}.json`];
-  return load ? load() : Promise.resolve(null);
+export function loadTranscript(token, testId) {
+  return loadBookFile(token, 'hacker', 'transcripts', testId);
 }
 
 // Line format: "Speaker|text" for a spoken line, plain "(A) text" for an

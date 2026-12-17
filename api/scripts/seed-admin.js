@@ -1,14 +1,14 @@
 require('dotenv').config();
 const prisma = require('../services/prismaService');
-const {
-  DEFAULT_ADMIN_EMAIL,
-  ensureDefaultAdmin,
-} = require('../services/defaultAdminService');
+const { ensureDefaultAdmin } = require('../services/defaultAdminService');
 
 async function main() {
-  const { created } = await ensureDefaultAdmin();
+  const { created, skipped, reason, user } = await ensureDefaultAdmin();
+  if (skipped) {
+    throw new Error(`Default admin not created: ${reason}`);
+  }
   console.log(created ? 'Default admin user created.' : 'Default admin user already exists.');
-  console.log(`Email: ${DEFAULT_ADMIN_EMAIL}`);
+  console.log(`Email: ${user.email}`);
 }
 
 main()

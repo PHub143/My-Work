@@ -24,6 +24,12 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // Pages wrapped as `export default withLearningContent(load, Page)` still
+      // hot-reload fine; tell the rule that HOC returns a component.
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, extraHOCs: ['withLearningContent'] },
+      ],
     },
   },
 ])
