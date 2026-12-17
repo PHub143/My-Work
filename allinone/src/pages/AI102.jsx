@@ -4,7 +4,8 @@ import './AI103.css';
 import AiTrackSwitch from '../components/AiTrackSwitch';
 import AiQuestionDetails from '../components/AiQuestionDetails';
 import { ArrowLeft, ArrowRight } from '../components/ExamIcons.jsx';
-import ai102Content from '../data/ai102Content.json';
+import { withLearningContent } from '../components/LearningContentGate';
+import { loadAiTrack } from '../utils/learningContentApi';
 import {
   formatQuestionType,
   getQuestionParts,
@@ -14,7 +15,6 @@ import {
 } from '../utils/ai102';
 
 const PAGE_SIZE = 10;
-const questions = ai102Content.questions || [];
 
 function formatNumber(value) {
   return new Intl.NumberFormat().format(value);
@@ -114,7 +114,8 @@ function QuestionCard({ question }) {
   );
 }
 
-const AI102 = () => {
+const AI102 = ({ content: ai102Content }) => {
+  const questions = useMemo(() => ai102Content.questions || [], [ai102Content]);
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -122,7 +123,7 @@ const AI102 = () => {
 
   const filteredQuestions = useMemo(
     () => questions.filter((question) => matchesQuestion(question, searchQuery)),
-    [searchQuery],
+    [questions, searchQuery],
   );
   const selectedIndex = Math.max(
     filteredQuestions.findIndex((question) => question.number === selectedNumber),
@@ -169,10 +170,6 @@ const AI102 = () => {
             <div className="ai103-kicker">
               <span className="ai103-meta">{ai102Content.sourceFile}</span>
             </div>
-            <p className="ai103-source">
-              Source:{' '}
-              <a href={ai102Content.sourceUrl} target="_blank" rel="noreferrer">{ai102Content.sourceUrl}</a>
-            </p>
             <div className="ai103-actions">
               <button type="button" className="ai103-practice-button" onClick={() => navigate('/learning/ai-102/practice')}>
                 Practice 65 random
@@ -280,4 +277,4 @@ const AI102 = () => {
   );
 };
 
-export default AI102;
+export default withLearningContent((token) => loadAiTrack(token, 'ai102'), AI102);

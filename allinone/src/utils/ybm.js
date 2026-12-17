@@ -11,6 +11,7 @@ import {
 } from '../data/ybm/manifest.js';
 import { getFullTestScore } from './toeicScore.js';
 import { API_URL } from '../config.js';
+import { loadBookFile, loadBookKeys } from './learningContentApi.js';
 
 // Booklet scans and audio are far too large for the repo, so they are served
 // from outside it. In dev, that's a local `public/ybm/` folder a developer
@@ -63,13 +64,22 @@ export function getQuestionAudioUrl(testId, questionNumber) {
 
 // --- Answer keys -----------------------------------------------------------
 
-const keyModules = import.meta.glob('../data/ybm/keys/*.json', {
-  eager: true,
-  import: 'default',
-});
+// Served by the API to signed-in users (GET /learning-content/ybm/keys).
+// The getters below stay synchronous: pages that use them wait for
+// ensureAnswerKeys() first (see components/LearningContentGate.jsx).
+let answerKeys = null;
+
+export async function ensureAnswerKeys(token) {
+  if (!answerKeys) answerKeys = await loadBookKeys(token, 'ybm');
+  return answerKeys;
+}
+
+export function hasAnswerKeys() {
+  return answerKeys !== null;
+}
 
 function keyFor(testId) {
-  return keyModules[`../data/ybm/keys/${testId}.json`] || null;
+  return answerKeys?.[testId] || null;
 }
 
 // A key section is 100 characters, one per question, or null when that
@@ -179,35 +189,22 @@ export { getOptionKeys, getPartForQuestion };
 // Structured Part 5/6/7 content (question text, choices, and passages
 // transcribed by eye from the scanned booklet pages — this collection's
 // source PDFs have no text layer, unlike Hacker's) — see
-// data/ybm/content/AGENTS.md. Not every test has this yet; callers must
+// api/data/learning-content/ybm/content/AGENTS.md. Not every test has this yet; callers must
 // handle a null return and fall back to the scanned booklet image.
 //
-// NOT eager: each test's content JSON is ~100 KB and there are 30+ of them,
-// so eager-globbing pulled all ~2.6 MB into whatever chunk imports this
-// module — including English.jsx's test list, which only needs the answer
-// keys. Loaded on demand instead; the exam fetches just its own test.
-const contentModules = import.meta.glob('../data/ybm/content/*.json', {
-  import: 'default',
-});
-
-export function loadReadingContent(testId) {
-  const load = contentModules[`../data/ybm/content/${testId}.json`];
-  return load ? load() : Promise.resolve(null);
+// Served by the API to signed-in users and fetched one test at a time.
+export function loadReadingContent(token, testId) {
+  return loadBookFile(token, 'ybm', 'content', testId);
 }
 
 // --- Listening transcripts --------------------------------------------------
 
 // The audio script for each Listening question, transcribed by eye from the
-// photographed script books (see data/ybm/transcripts/AGENTS.md). Shown only
+// photographed script books (see api/data/learning-content/ybm/transcripts/AGENTS.md). Shown only
 // after the test is submitted. Loaded on demand like the reading content;
 // null when a test has no transcript yet.
-const transcriptModules = import.meta.glob('../data/ybm/transcripts/*.json', {
-  import: 'default',
-});
-
-export function loadTranscript(testId) {
-  const load = transcriptModules[`../data/ybm/transcripts/${testId}.json`];
-  return load ? load() : Promise.resolve(null);
+export function loadTranscript(token, testId) {
+  return loadBookFile(token, 'ybm', 'transcripts', testId);
 }
 
 // Line format: "Speaker|text" for a spoken line, plain "(A) text" for an

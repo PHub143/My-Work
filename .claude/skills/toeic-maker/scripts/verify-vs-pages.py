@@ -40,7 +40,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
-DATA = f"{ROOT}/allinone/src/data/ybm"
+DATA = f"{ROOT}/api/data/learning-content/ybm"
 PUB = f"{ROOT}/allinone/public/ybm"
 norm = lambda s: re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", s.lower())).strip()
 

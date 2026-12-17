@@ -74,7 +74,8 @@ import q114AnswerArea from '../assets/ai103/q114-answer-area.png';
 import q114AnswerAreaBlank from '../assets/ai103/q114-answer-area-blank.png';
 import q117AnswerArea from '../assets/ai103/q117-answer-area.png';
 import q117AnswerAreaBlank from '../assets/ai103/q117-answer-area-blank.png';
-import ai103Content from '../data/ai103Content.json';
+import { withLearningContent } from '../components/LearningContentGate';
+import { loadAiTrack } from '../utils/learningContentApi';
 import { multipleChoiceExhibitConfigs, visualCodeHotspotConfigs } from '../data/ai103ExhibitConfigs';
 import { ExhibitTable, ExhibitCode, CodeWithBlanks, HotspotFields, ReferenceLinks } from './ai103Exhibits';
 import {
@@ -1275,13 +1276,13 @@ function questionType(question) {
   return 'Multiple Choice';
 }
 
-const AI103 = () => {
+const AI103 = ({ content: ai103Content }) => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [isPracticeChooserOpen, setIsPracticeChooserOpen] = useState(false);
   const [selectedDifficulty, setSelectedDifficulty] = useState('easy');
   const [selectedScope, setSelectedScope] = useState('all');
-  const questions = useMemo(() => ai103Content.questions || [], []);
+  const questions = useMemo(() => ai103Content.questions || [], [ai103Content]);
   const [selectedQuestionNumber, setSelectedQuestionNumber] = useState(questions[0]?.number || 1);
   const stats = useMemo(() => getLearningStats(questions), [questions]);
   const filteredQuestions = useMemo(
@@ -1361,12 +1362,6 @@ const AI103 = () => {
             <div className="ai103-kicker">
               <span className="ai103-meta">{ai103Content.sourceFile}</span>
             </div>
-            <p className="ai103-source">
-              Source:{' '}
-              <a href={ai103Content.sourceUrl} target="_blank" rel="noreferrer">
-                {ai103Content.sourceUrl}
-              </a>
-            </p>
             <div className="ai103-actions">
               <button
                 type="button"
@@ -1505,7 +1500,6 @@ const AI103 = () => {
         <footer className="ai103-page-footer" aria-label="Page footer">
           <span>© 2026 · AI-103 study material</span>
           <div className="ai103-page-footer-links">
-            <a href={ai103Content.sourceUrl} target="_blank" rel="noreferrer">Source</a>
             <button type="button" className="ai103-link-button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
               Back to top
             </button>
@@ -1604,4 +1598,4 @@ const AI103 = () => {
   );
 };
 
-export default AI103;
+export default withLearningContent((token) => loadAiTrack(token, 'ai103'), AI103);

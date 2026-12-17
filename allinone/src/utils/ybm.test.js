@@ -16,7 +16,7 @@ import {
 } from '../data/ybm/manifest.js';
 import { getScaledSectionScore, getFullTestScore } from './toeicScore.js';
 
-const KEY_DIR = fileURLToPath(new URL('../data/ybm/keys/', import.meta.url));
+const KEY_DIR = fileURLToPath(new URL('../../../api/data/learning-content/ybm/keys/', import.meta.url));
 
 // --- manifest ---
 

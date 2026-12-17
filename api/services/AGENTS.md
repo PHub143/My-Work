@@ -20,6 +20,7 @@ Business logic, Prisma persistence, Google Drive behavior, config encryption.
 | `videoService.js` | `Video` / `VideoProgress` persistence (`listTopics(userId, shared)` returns one list's topics); every read is limited to the shared library and the caller's own list, and includes only the caller's progress |
 | `youtubeService.js` | Looks a link up on YouTube's oEmbed endpoint (no API key): `ok`, `refused` or `unreachable` |
 | `ybmAssetService.js` | Resolves a YBM test/filename to a Drive file ID (via `api/data/ybm-assets/<testId>.json`) and returns a readable stream from Drive; see `.claude/rules/architecture.md` "YBM asset pipeline" |
+| `learningContentService.js` | Reads and caches the study-content JSON in `api/data/learning-content/`; whitelists track, book, kind and test-id shape so no request can reach another path |
 
 ## Google Drive Behavior
 

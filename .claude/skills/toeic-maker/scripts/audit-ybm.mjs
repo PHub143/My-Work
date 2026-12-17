@@ -19,7 +19,8 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
-const DATA = join(ROOT, 'allinone/src/data/ybm');
+const DATA = join(ROOT, 'allinone/src/data/ybm'); // manifest.js
+const CONTENT_DATA = join(ROOT, 'api/data/learning-content/ybm'); // keys, content, transcripts
 const PUBLIC = join(ROOT, 'allinone/public/ybm');
 const DRIVE = join(ROOT, 'api/data/ybm-assets');
 const RENDER_SCRIPT = join(ROOT, 'scripts/ybm/render-pages.mjs');
@@ -124,7 +125,7 @@ function auditTest(test, scriptVolumes) {
   if (unmapped.length) add('TODO', 'MAN-UNMAPPED', `manifest.js has no page count for ${unmapped.join(' + ')} — that section is unavailable`);
 
   // ---- 4. answer keys -----------------------------------------------------
-  const keyFile = readJson(join(DATA, 'keys', `${id}.json`));
+  const keyFile = readJson(join(CONTENT_DATA, 'keys', `${id}.json`));
   let keyL = false;
   let keyR = false;
   if (keyFile.missing) add('TODO', 'KEY-MISSING', 'no keys/<id>.json — the test cannot be scored');
@@ -160,7 +161,7 @@ function auditTest(test, scriptVolumes) {
   cells.keys = `${keyL ? 'L' : '·'}${keyR ? 'R' : '·'}`;
 
   // ---- 5. structured content ---------------------------------------------
-  const contentFile = readJson(join(DATA, 'content', `${id}.json`));
+  const contentFile = readJson(join(CONTENT_DATA, 'content', `${id}.json`));
   let content = null;
   const graphicAssets = new Set();
   if (contentFile.missing) add('TODO', 'CONTENT-MISSING', 'no content/<id>.json — every part renders from scanned pages');
@@ -341,7 +342,7 @@ function auditTest(test, scriptVolumes) {
   }
 
   // ---- 6. listening transcripts ------------------------------------------
-  const trFile = readJson(join(DATA, 'transcripts', `${id}.json`));
+  const trFile = readJson(join(CONTENT_DATA, 'transcripts', `${id}.json`));
   const canMakeTranscript = scriptVolumes.has(volNumber);
   if (trFile.missing) {
     if (canMakeTranscript) add('TODO', 'TR-MISSING', 'no transcripts/<id>.json although this volume has a Script/ source — see SKILL.md "Part 3"');

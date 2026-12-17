@@ -9,6 +9,7 @@ import React, {
 import { useNavigate, useParams } from 'react-router-dom';
 import './YbmExam.css';
 import { useAuth } from '../AuthContext';
+import { withLearningContent } from '../components/LearningContentGate.jsx';
 import { ArrowLeft, ArrowRight, Check, Clock, Cross, Minus, Plus, Retake } from '../components/ExamIcons.jsx';
 import { PARTS, getTest } from '../data/ybm/manifest.js';
 import YbmReadingContent from './YbmReadingContent.jsx';
@@ -23,6 +24,7 @@ import {
   getQuestionAudioUrl,
   getTestReadiness,
   findTranscriptEntry,
+  ensureAnswerKeys,
   loadReadingContent,
   loadTranscript,
   parseTranscriptLine,
@@ -268,7 +270,7 @@ function FocusPad({
 
 const ExamRunner = ({ test, volumeId }) => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
 
   const readiness = useMemo(() => getTestReadiness(test), [test]);
   const correctAnswers = useMemo(() => getAnswerKey(test.id).answers, [test.id]);
@@ -304,7 +306,7 @@ const ExamRunner = ({ test, volumeId }) => {
 
   // When a test has transcribed content for the focused question's part, the
   // booklet panel renders real text instead of the scanned page image — see
-  // data/ybm/content/AGENTS.md. Gated per-part (not per-section) because a
+  // api/data/learning-content/ybm/content/AGENTS.md. Gated per-part (not per-section) because a
   // test can have Reading Parts 5-7 transcribed while Listening stays
   // image-only (no per-question image-cropping pipeline exists for Part 1's
   // photos, and Part 2's audio-only prompts print nothing per-question).
@@ -315,21 +317,24 @@ const ExamRunner = ({ test, volumeId }) => {
   const [readingContent, setReadingContent] = useState(null);
   useEffect(() => {
     let active = true;
-    loadReadingContent(test.id).then((content) => {
-      if (active) setReadingContent(content);
-    });
+    // A failed fetch keeps the booklet image, same as an untranscribed test.
+    loadReadingContent(token, test.id).then(
+      (content) => { if (active) setReadingContent(content); },
+      () => { if (active) setReadingContent(null); },
+    );
     return () => { active = false; };
-  }, [test.id]);
+  }, [token, test.id]);
   // Audio script, only fetched (and shown) once the test is submitted.
   const [transcript, setTranscript] = useState(null);
   useEffect(() => {
     if (!result) return undefined;
     let active = true;
-    loadTranscript(test.id).then((data) => {
-      if (active) setTranscript(data);
-    });
+    loadTranscript(token, test.id).then(
+      (data) => { if (active) setTranscript(data); },
+      () => { if (active) setTranscript(null); },
+    );
     return () => { active = false; };
-  }, [test.id, result]);
+  }, [token, test.id, result]);
   const transcriptEntry = result && section === 'listening' ? findTranscriptEntry(transcript, focus) : null;
   const focusPart = getPartForQuestion(focus)?.part;
   const useStructuredContent = Boolean(readingContent?.parts?.[String(focusPart)]);
@@ -798,4 +803,4 @@ const YbmExam = () => {
   return <ExamRunner key={test.id} test={test} volumeId={volumeId} />;
 };
 
-export default YbmExam;
+export default withLearningContent((token) => ensureAnswerKeys(token), YbmExam);

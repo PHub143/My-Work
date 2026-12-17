@@ -148,7 +148,7 @@ async function renderSection(pdfPath, outDir, prefix, dpi, range) {
 }
 
 // Listening script pages (`sc-pNN.jpg`), the source for the transcripts in
-// data/ybm/transcripts. See `scriptFirstPage` for which tests open with a cover.
+// api/data/learning-content/ybm/transcripts. See `scriptFirstPage` for which tests open with a cover.
 async function renderScript(source, test, outDir, dpi) {
   if (!source.script) return;
   const pdf = source.script(test);

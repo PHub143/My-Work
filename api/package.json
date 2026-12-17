@@ -10,7 +10,7 @@
     "postinstall": "npx prisma generate",
     "db:sync": "node scripts/sync-drive.js",
     "db:studio": "npx prisma studio",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test \"**/*.test.js\""
   },
   "keywords": [],
   "author": "",

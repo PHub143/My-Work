@@ -75,8 +75,8 @@ and flag the difference to the user before committing to it.
 
 Everything from "Reference" through "Audit and repair" is written for `ybm`.
 Hacker has the same layers 0–5 (content under
-`allinone/src/data/hacker/content/`, renderer `HackerReadingContent.jsx`), plus a
-transcripts layer for Vols 2 and 3 (`allinone/src/data/hacker/transcripts/`, panel
+`api/data/learning-content/hacker/content/`, renderer `HackerReadingContent.jsx`), plus a
+transcripts layer for Vols 2 and 3 (`api/data/learning-content/hacker/transcripts/`, panel
 in `HackerExam.jsx`) — see "Hacker transcripts" in Part 3. `audit-ybm.mjs` does not
 read Hacker; to run it on Hacker, copy it and swap its four path constants and
 the `YBM_VOLUMES` import for Hacker's `HACKER_VOLUMES` (it then reports 0
@@ -106,9 +106,9 @@ is what makes partial builds and targeted repairs possible. `<id>` is
 | 1 | Booklet pages, audio, crops | `allinone/public/ybm/<id>/` | gitignored | dev shows broken images; prod is fine if Drive has them |
 | 2 | Drive copy + manifest | `api/data/ybm-assets/<id>.json` | committed | prod 404s every page and the audio (local dev still works from layer 1) |
 | 3 | Page counts | `allinone/src/data/ybm/manifest.js` | committed | that section isn't offered ("Not available") |
-| 4 | Answer keys | `allinone/src/data/ybm/keys/<id>.json` | committed | that section isn't offered; if neither is, a "not ready yet" screen |
-| 5 | Structured content (Parts 2–7) | `allinone/src/data/ybm/content/<id>.json` | committed | each missing part renders as scanned booklet pages |
-| 6 | Listening transcripts | `allinone/src/data/ybm/transcripts/<id>.json` | committed | no transcript panel after Submit |
+| 4 | Answer keys | `api/data/learning-content/ybm/keys/<id>.json` | committed | that section isn't offered; if neither is, a "not ready yet" screen |
+| 5 | Structured content (Parts 2–7) | `api/data/learning-content/ybm/content/<id>.json` | committed | each missing part renders as scanned booklet pages |
+| 6 | Listening transcripts | `api/data/learning-content/ybm/transcripts/<id>.json` | committed | no transcript panel after Submit |
 | 7 | Renderer + runtime | `pages/YbmExam.jsx`, `pages/YbmReadingContent.jsx`, `utils/ybm.js`, `api/services/ybmAssetService.js` | committed | — adding a test never touches these |
 
 Not a layer: per-question audio clips (`lc-qNN.mp3`). `QUESTION_AUDIO` in
@@ -775,8 +775,8 @@ a printed page — while the scanned-page viewer stays as the fallback for any
 part not (yet) transcribed. This was built and iterated on Hacker's
 `vol-2-test-01` across one long session; the reference implementation is
 `allinone/src/pages/HackerReadingContent.jsx` + its CSS +
-`allinone/src/data/hacker/content/AGENTS.md` (schema) +
-`allinone/src/data/hacker/content/vol-2-test-01.json` (a worked example
+`api/data/learning-content/hacker/content/AGENTS.md` (schema) +
+`api/data/learning-content/hacker/content/vol-2-test-01.json` (a worked example
 covering every passage `kind` this schema currently supports).
 
 ## Check whether this is even cheap to do
@@ -1120,7 +1120,7 @@ the user, but don't act on it unprompted:
 # Part 3 — Listening transcripts
 
 Applies to a test whose Listening booklet and key already work (Part 1). It
-adds `allinone/src/data/ybm/transcripts/<test-id>.json`, which the exam shows
+adds `api/data/learning-content/ybm/transcripts/<test-id>.json`, which the exam shows
 **after Submit**, in the Listening section, under the audio player: the entry
 whose `from`–`to` range contains the focused question, with the `(A)…(D)`
 line matching the answer key highlighted. Nothing else changes — no code, no
@@ -1146,8 +1146,8 @@ Vol 3: not checked.
 TRANSCRIPT.pdf` files have a text layer, so their transcripts are *generated*, not
 read by eye: `python3 scripts/hacker/build-transcripts.py` (add `--vol 3 --pdf
 <Vol 3 transcript PDF>` for Vol 3) writes
-`allinone/src/data/hacker/transcripts/<id>.json` in the same shape as YBM's. Read
-`allinone/src/data/hacker/transcripts/AGENTS.md` first — the one real difference
+`api/data/learning-content/hacker/transcripts/<id>.json` in the same shape as YBM's. Read
+`api/data/learning-content/hacker/transcripts/AGENTS.md` first — the one real difference
 is speaker tags: Hacker prints accents only (no gender outside Part 3's `M:`/`W:`
 labels), so Parts 2 and 4 use accent-only tags (`Br|…`), not YBM's `W-Br|`. The
 same PDF opens every test with its printed answer key, a free second signal for

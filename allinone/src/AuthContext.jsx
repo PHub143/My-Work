@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useState, useEffect, useContext, useCallback, useMemo } from 'react';
 import { normalizeRoles, primaryRole } from './utils/roles';
+import { clearLearningContentCache } from './utils/learningContentApi';
 
 const AuthContext = createContext();
 
@@ -62,6 +63,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(() => {
     localStorage.removeItem('token');
+    clearLearningContentCache();
     setToken(null);
   }, []);
 

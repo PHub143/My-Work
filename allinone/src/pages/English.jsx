@@ -3,7 +3,8 @@ import { Navigate, useParams } from 'react-router-dom';
 import ToeicHub from '../components/ToeicHub';
 import { useAuth } from '../AuthContext';
 import { YBM_VOLUMES, getVolume } from '../data/ybm/manifest.js';
-import { getTestReadiness, loadAttempt } from '../utils/ybm.js';
+import { ensureAnswerKeys, getTestReadiness, loadAttempt } from '../utils/ybm.js';
+import { withLearningContent } from '../components/LearningContentGate.jsx';
 
 const DEFAULT_VOLUME = 'vol-2';
 const DISABLED_VOLUME_IDS = new Set([]);
@@ -54,4 +55,4 @@ const English = () => {
   );
 };
 
-export default English;
+export default withLearningContent((token) => ensureAnswerKeys(token), English);
